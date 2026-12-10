@@ -5,7 +5,7 @@ Start a local server in the repo root first:
 Then run:
     python3 tools/smoke_test.py [url]
 
-Plays a short stretch of each stroke in a headless phone-sized browser and
+Plays a short stretch of each stroke (and the start of a medley) in a headless phone-sized browser and
 fails if the page throws a JavaScript error. Screenshots go to /tmp/baanracer-*.png.
 """
 import sys
@@ -34,6 +34,8 @@ def race(pg, stroke):
     pg.goto(URL)
     pg.wait_for_timeout(300)
     pg.click(f"#stk button[data-s={stroke}]")
+    if stroke == "im":
+        assert pg.is_disabled('#dst button[data-d="50"]'), "medley must disable 50 m"
     pg.click("#start")
     wait_for_start(pg)
     tap(pg, "#bL")                      # dive / push off
@@ -49,7 +51,7 @@ def race(pg, stroke):
         for _ in range(4):
             tap(pg, "#bT"); pg.wait_for_timeout(330)      # underwater kicks
         for i in range(12):
-            if stroke == "fly":
+            if stroke in ("fly", "im"):   # medley starts with butterfly
                 pg.evaluate(BOTH); pg.wait_for_timeout(280)
                 tap(pg, "#bT"); pg.wait_for_timeout(280)
             else:
@@ -64,7 +66,7 @@ def main():
         pg = b.new_page(viewport={"width": 390, "height": 760})
         errors = []
         pg.on("pageerror", lambda e: errors.append(str(e)))
-        for stroke in ("free", "fly", "breast", "back"):
+        for stroke in ("free", "fly", "breast", "back", "im"):
             print(stroke, *race(pg, stroke))
         b.close()
     if errors:

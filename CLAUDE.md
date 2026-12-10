@@ -91,7 +91,7 @@ Top to bottom:
 |---|---|---|
 | Constants | `CAPS` (cap colours, `[0]` = BZK blue), `RIV` (rival caps), `LV` (levels with rival 50 m target times), `STK` (strokes), `L=25` pool length, `N=6` lanes, `ME=3` player lane index (lane 4), `VMAX=2.5` m/s | |
 | Settings | `S = {name, cap, lv, dist, pbs, pb, snd, stroke, sw, bzk}` — `sw` is the swimmer type, `'g'` girl (default) or `'b'` boy | Saved with `save()` to `localStorage['laneRacer.v1']`. Personal bests are **per player name**: `S.pbs[pk()][stroke+dist]`, where `pk()` is the lower-cased trimmed name (`'_'` when empty), e.g. `pbs.alice.free50`. Read them with `myPB()`. `S.pb` is the legacy per-phone record object: on first load it is copied into `S.pbs` under the current name; it is kept but no longer written. |
-| Stroke helpers | `bk()` back, `fly()`, `brs()` breast, `two()` = fly or breast (two-arm strokes), `flipT()` = stroke uses a flip turn | `flipT()` currently compares the **Dutch label** `turn==='Koprol'` — change this to a flag before translating (see Language). |
+| Stroke helpers | `STK` keys: `free`, `fly`, `breast`, `back`, `im` (medley). `strokeAt(pos)` = stroke swum at a race position (for `im`: `IMO=['fly','back','breast','free']`, one quarter of the distance each; otherwise `S.stroke`). `cs()` = current stroke of the player (`strokeAt(R.pos)`). `bk()`, `fly()`, `brs()`, `two()` (fly or breast = two-arm strokes) and `flipT()` all use `cs()`, so every rule follows the stroke of the current length. `im()` = medley selected. | `flipT()` uses the `flip:true` flag on `STK.free`/`STK.back` and is always false in medley (medley turns are touch turns). Use `S.stroke` only for settings (records key, rival factor, menu); use `cs()`/`strokeAt()` for gameplay and drawing. |
 | Audio | `SND` list, `raw`/`buf` (fetched → decoded on first tap), `sfx(name, vol, loop)`, `crowdStart/Level/Stop`, `audio()` (creates AudioContext in a user gesture), fallbacks `beep()` and `splash()` when a clip isn't loaded | iOS needs the AudioContext created inside a tap: `audio()` runs from the Start button. |
 | Race | `newRace(idle)` builds `R`; `step(dt)` physics; `hud()` updates DOM each frame; `draw()` renders canvas; `frame()` is the rAF loop | `R.idle=true` = preview behind the menu. |
 | Input | `stroke(side)` for Left/Right (side 1/2), `kick()` for the middle button, `dive()`, `doTurn()`, `flyPull()`, `brPull()`, `brKick()` | Two-arm strokes pair Left+Right if within 0.15 s (`R.pend`). |
@@ -151,6 +151,13 @@ All numbers live in `step()`, `stroke()`, `kick()`, `flyPull()`, `brPull()`, `br
   Kampioen you must beat it by about 2 %. `floor = dist / 2.3 × STK[stroke].k` stops
   impossible rivals. The menu text tells the player rivals follow their record.
   Tune difficulty by changing `ADAPT`.
+- **Medley (`im`, "Wisselslag")**: always 100 m (the 50 m button is disabled and
+  `newRace` forces `S.dist=100`). 25 m each of butterfly → backstroke → breaststroke →
+  freestyle. Every wall is a touch turn (`Keren`); `doTurn()` and the missed-turn branch
+  reset per-stroke state (`side`, `pend`, `fk`, `po`, `last`, `kn`) and announce the next
+  stroke in the toast on a second line (`Nu rugslag!`). Underwater rules after each turn
+  are those of the new stroke (breaststroke pullout included). Rivals swim the same
+  order (`strokeAt(a.pos)`); `STK.im.k = 1.09`. Records key: `im100`.
 - **Place** during the race = 1 + rivals ahead; final place counts rivals who finished
   first.
 
@@ -176,7 +183,7 @@ Where user-facing text lives (all must move into a dictionary):
    `brPull`, `brKick`, `stroke`, `doTurn`.
 5. `hud()` → `#rw` rhythm words and the middle-button label `lb`.
 6. `finish()` → medal title, result message, PB message.
-7. `menu()` → the four `#how` instruction texts plus the appended sentence
+7. `menu()` → the five `#how` instruction texts (one per stroke incl. medley) plus the appended sentence
    `Hoe sneller je record, hoe sneller de tegenstanders.`, swimmer-type labels `Meisje`/`Jongen`, PB line (`–` when there is no record yet).
 8. `pbLine()` (`Records {stroke} van {name}: …`), `sndLabel()`, `tag()` default name `'Jij'`, `ord()` (Dutch: 1ste, 2de …; English:
    1st, 2nd, 3rd, 4th …).
@@ -188,8 +195,7 @@ stay "Op uw plaatsen…" or show a translation next to it.
 
 **Recommended implementation:**
 
-1. Replace `flipT()`'s label comparison with a flag: add `flip:true` to `STK.free` and
-   `STK.back`, and `flipT=()=>!!STK[S.stroke].flip`. Do this first.
+1. (Done) `flipT()` already uses the `flip` flag instead of the Dutch label.
 2. Add `S.lang` (default `'nl'`, migrate missing → `'nl'`).
 3. Add `const I18N={nl:{…},en:{…}}` and a helper
    `const t=(k,v={})=>(I18N[S.lang]?.[k]??I18N.nl[k]??k).replace(/\{(\w+)\}/g,(_,x)=>v[x]??'')`.
@@ -214,7 +220,8 @@ stay "Op uw plaatsen…" or show a translation next to it.
 | Geluid aan / uit | Sound on / off |
 | Zwemslag, Zwemmer, Naam zwemmer, Kleur badmuts, Niveau, Afstand | Stroke, Swimmer, Swimmer's name, Cap color, Race level, Distance |
 | Meisje / Jongen | Girl / Boy |
-| Vrije slag, Vlinderslag, Schoolslag, Rugslag | Freestyle, Butterfly, Breaststroke, Backstroke |
+| Vrije slag, Vlinderslag, Schoolslag, Rugslag, Wisselslag | Freestyle, Butterfly, Breaststroke, Backstroke, Individual medley |
+| Nu {stroke}! (medley turn toast, second line) | Now {stroke}! |
 | Club, Regio, Kampioen | Club, Regional, Champs |
 | Koprol / Keren | Flip turn / Turn |
 | Dolfijnslag / Beenslag | Dolphin kick / Frog kick |

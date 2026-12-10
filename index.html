@@ -62,7 +62,7 @@ button:focus-visible,input:focus-visible{outline:3px solid var(--sun);outline-of
 #pool{position:absolute;inset:0;width:100%;height:100%;display:block}
 #count{position:absolute;inset:0;display:grid;place-items:center;text-align:center;padding:0 20px;font-size:clamp(48px,16vw,88px);font-weight:900;font-style:italic;color:#fff;text-shadow:0 5px 0 rgba(6,40,63,.45);pointer-events:none}
 #count.sm{font-size:clamp(22px,6.5vw,32px)}
-#toast{position:absolute;left:50%;top:40%;transform:translate(-50%,-50%) scale(.9);background:rgba(7,43,68,.88);color:#fff;padding:8px 14px;border-radius:999px;font-size:14px;font-weight:700;opacity:0;transition:.18s;pointer-events:none;width:max-content;max-width:88%;text-align:center;line-height:1.25}
+#toast{position:absolute;left:50%;top:40%;transform:translate(-50%,-50%) scale(.9);background:rgba(7,43,68,.88);color:#fff;padding:8px 14px;border-radius:999px;font-size:14px;font-weight:700;opacity:0;transition:.18s;pointer-events:none;width:max-content;max-width:88%;text-align:center;line-height:1.25;white-space:pre-line}
 #toast.on{opacity:1;transform:translate(-50%,-50%) scale(1)}
 .sheet{position:fixed;inset:0;z-index:5;display:grid;place-items:center;padding:max(10px,env(safe-area-inset-top)) 12px max(10px,env(safe-area-inset-bottom));background:rgba(6,25,42,.55)}
 .sheet[hidden]{display:none}
@@ -82,7 +82,7 @@ button:focus-visible,input:focus-visible{outline:3px solid var(--sun);outline-of
 .seg{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:5px}
 .seg.two{grid-template-columns:repeat(2,minmax(0,1fr))}
 .seg button{min-height:36px;border-radius:10px;border:1.5px solid color-mix(in srgb,var(--mut) 55%,transparent);background:transparent;color:var(--ink);font-weight:600;font-size:13px}
-#stk{grid-template-columns:repeat(2,minmax(0,1fr))}#stk button{font-size:13px;padding:0 4px}
+#stk{grid-template-columns:repeat(3,minmax(0,1fr))}.seg button:disabled{opacity:.35;cursor:default}#stk button{font-size:13px;padding:0 4px}
 .seg button[aria-pressed=true]{background:var(--blue);border-color:var(--blue);color:#fff}
 .go{display:block;width:100%;margin-top:14px;min-height:44px;border:0;border-radius:13px;background:var(--coral);color:#fff;font-size:17px;font-weight:900;font-style:italic;box-shadow:0 4px 0 #a8160f}
 .go:active{transform:translateY(3px);box-shadow:0 2px 0 #a8160f}
@@ -169,7 +169,9 @@ const LV=[{n:'Club',t:[44,50]},{n:'Regio',t:[35,39]},{n:'Kampioen',t:[28.5,31]}]
 const L=25,N=6,ME=3,VMAX=2.5;
 // Adaptive rivals per level: [fastest, slowest] rival time as a factor of the player's record
 const ADAPT=[[1.03,1.12],[1.0,1.08],[.98,1.05]];
-const STK={free:{n:'Vrije slag',k:1,turn:'Koprol'},fly:{n:'Vlinderslag',k:1.08,turn:'Keren'},breast:{n:'Schoolslag',k:1.18,turn:'Keren'},back:{n:'Rugslag',k:1.1,turn:'Koprol'}};
+const STK={free:{n:'Vrije slag',k:1,turn:'Koprol',flip:true},fly:{n:'Vlinderslag',k:1.08,turn:'Keren'},breast:{n:'Schoolslag',k:1.18,turn:'Keren'},back:{n:'Rugslag',k:1.1,turn:'Koprol',flip:true},im:{n:'Wisselslag',k:1.09,turn:'Keren'}};
+// Individual medley order, one quarter of the distance each
+const IMO=['fly','back','breast','free'];
 let S={name:'',cap:CAPS[0],lv:0,dist:50,pb:{},snd:true,stroke:'free',sw:'g'};
 try{const s=JSON.parse(localStorage.getItem('laneRacer.v1')||'null');if(s&&typeof s==='object')Object.assign(S,s)}catch(e){}
 if(!STK[S.stroke])S.stroke='free';
@@ -184,7 +186,10 @@ const pk=()=>S.name.trim().toLowerCase()||'_';
 if(!S.pbs||typeof S.pbs!=='object'){S.pbs={};if(Object.keys(S.pb).length)S.pbs[pk()]={...S.pb}}
 for(const n of Object.keys(S.pbs))if(!S.pbs[n]||typeof S.pbs[n]!=='object')delete S.pbs[n];
 const myPB=()=>S.pbs[pk()]||{};
-const bk=()=>S.stroke==='back',flipT=()=>STK[S.stroke].turn==='Koprol',fly=()=>S.stroke==='fly',brs=()=>S.stroke==='breast',two=()=>fly()||brs();
+const im=()=>S.stroke==='im';
+const strokeAt=p=>im()?IMO[Math.min(3,Math.floor(Math.min(p,S.dist-.01)/(S.dist/4)))]:S.stroke;
+const cs=()=>strokeAt(R&&!R.idle?R.pos:0);
+const bk=()=>cs()==='back',flipT=()=>!im()&&!!STK[cs()].flip,fly=()=>cs()==='fly',brs=()=>cs()==='breast',two=()=>fly()||brs();
 const save=()=>{try{localStorage.setItem('laneRacer.v1',JSON.stringify(S))}catch(e){}};
 const ord=n=>n+(n===1?'ste':'de');
 const fmt=t=>t.toFixed(2);
@@ -207,6 +212,7 @@ function splash(){if(!S.snd||!ac||!noise)return;try{const s=ac.createBufferSourc
 function say(t,ms=900){const e=$('toast');e.textContent=t;e.classList.add('on');clearTimeout(toastTimer);toastTimer=setTimeout(()=>e.classList.remove('on'),ms)}
 
 function newRace(idle){
+  if(im())S.dist=100;
   const lv=LV[S.lv],k=S.dist/50*(S.dist>50?1.06:1)*STK[S.stroke].k;
   const pool=RIV.filter(c=>c!==S.cap).sort(()=>Math.random()-.5);
   const ai=[],pb=idle?0:myPB()[S.stroke+S.dist],floor=S.dist/2.3*STK[S.stroke].k;
@@ -218,7 +224,7 @@ function newRace(idle){
   }
   const hold=1+Math.random()*.8,tm=-(1.9+hold),tl=tm-.7-2.8,ts=tl-.4-1.5;
   crowdStop();
-  R={ev:[{t:ts,s:'whistle_short',f:2600,x:'Maak je klaar…'},{t:tl,s:'whistle_long',f:2600,x:bk()?'In het water!':'Op het startblok!'},{t:tm,s:'marks',f:520,x:'Op uw plaatsen…'}],near:false,nc:3,lv:-9,ml:0,idle,t:ts-.3,pos:0,v:0,side:0,lt:0,n:0,q:0,arm:0,armT:0,kt:0,turned:-1,fin:0,place:0,ai,parts:[],cd:1,zone:false,flip:0,sx:null,sy:0,sd:1,su:10,dove:false,uw:false,uwFrom:0,kn:0,lk:0,kp:0,kpv:0,btn:'-',pend:null,fk:false,dt0:0};
+  R={ev:[{t:ts,s:'whistle_short',f:2600,x:'Maak je klaar…'},{t:tl,s:'whistle_long',f:2600,x:S.stroke==='back'?'In het water!':'Op het startblok!'},{t:tm,s:'marks',f:520,x:'Op uw plaatsen…'}],near:false,nc:3,lv:-9,ml:0,idle,t:ts-.3,pos:0,v:0,side:0,lt:0,n:0,q:0,arm:0,armT:0,kt:0,turned:-1,fin:0,place:0,ai,parts:[],cd:1,zone:false,flip:0,sx:null,sy:0,sd:1,su:10,dove:false,uw:false,uwFrom:0,kn:0,lk:0,kp:0,kpv:0,btn:'-',pend:null,fk:false,dt0:0};
   const c=$('count');c.textContent='';c.className='';
 }
 
@@ -254,7 +260,7 @@ function step(dt){
     const lp=Math.floor(R.pos/L),wall=(lp+1)*L;
     R.pos+=R.v*dt;
     if(R.uw&&R.pos-R.uwFrom>=15){R.uw=false;R.v*=.6;say('15 m-grens! Kom sneller boven',1300)}
-    if(wall<S.dist&&R.pos>=wall&&R.turned<lp){R.turned=lp;R.pos=wall+.2;R.v*=.3;R.uw=true;R.uwFrom=wall;R.kn=0;R.po=false;R.last='kick';say(flipT()?'Traag keerpunt! Tik op Koprol vóór de muur':'Traag keerpunt! Tik op Keren vóór de muur',1500)}
+    if(wall<S.dist&&R.pos>=wall&&R.turned<lp){R.turned=lp;R.pos=wall+.2;R.v*=.3;R.uw=true;R.uwFrom=wall;R.kn=0;R.po=false;R.last='kick';R.side=0;R.pend=null;R.fk=false;say((flipT()?'Traag keerpunt! Tik op Koprol vóór de muur':'Traag keerpunt! Tik op Keren vóór de muur')+(im()?'\nNu '+STK[cs()].n.toLowerCase()+'!':''),1500)}
     if(R.pos>=S.dist){R.pos=S.dist;R.fin=R.t;finish()}
     const l2=Math.floor(R.pos/L),w2=(l2+1)*L;
     R.zone=!R.fin&&w2<S.dist&&R.turned<l2&&w2-R.pos<=2.6;
@@ -360,8 +366,8 @@ function doTurn(){
   if(wall>=S.dist||R.turned>=lp)return;
   if(d>2.6){say('Te vroeg! Wacht op de muur',800);return}
   const q=d<=1.3?1:d<=2?.7:.45;
-  R.turned=lp;R.pos=wall+.8+1.6*q;R.v=Math.min(VMAX,Math.max(R.v,1.3)+.6*q);R.flip=.45;R.zone=false;R.uw=true;R.uwFrom=wall;R.kn=0;R.po=false;R.last='kick';
-  say(q===1?(flipT()?'Perfecte koprol!':'Perfect keerpunt!'):q>.6?'Mooi keerpunt!':'Keer dichter bij de muur',900);
+  R.turned=lp;R.pos=wall+.8+1.6*q;R.v=Math.min(VMAX,Math.max(R.v,1.3)+.6*q);R.flip=.45;R.zone=false;R.uw=true;R.uwFrom=wall;R.kn=0;R.po=false;R.last='kick';R.side=0;R.pend=null;R.fk=false;
+  say((q===1?(flipT()?'Perfecte koprol!':'Perfect keerpunt!'):q>.6?'Mooi keerpunt!':'Keer dichter bij de muur')+(im()?'\nNu '+STK[cs()].n.toLowerCase()+'!':''),im()?1400:900);
   if(R.sx!==null)burst(R.sx,R.sy-R.sd*R.su*1.2,18,140);
   beep(660,.12);splash();
 }
@@ -395,7 +401,8 @@ function hud(){
   const fast=R.q>0&&R.q<.4&&R.t-R.lt<.3;
   $('rw').textContent=R.idle?'Klaar':R.t<0?'Opgelet':R.fin?'Aangetikt!':!R.dove?(bk()?'Tik: afzetten':'Tik: duiken'):R.zone?(flipT()?'Koprol nu!':'Keer nu!'):brs()?(R.uw?(R.po?'Beenslag: boven':'Onderwaterhaal!'):R.q<.4?'Trek, slag, glij':R.last==='pull'?'Nu beenslag!':'Glij… trek'):R.uw?(R.q>=.85&&R.kn?'Mooie slagen':'Dolfijnslag!'):fly()&&R.q>=.85?(R.fk?'Perfecte vlinder!':'Haal, slag'):R.q>=.85?'Mooi zo!':R.q>=.4?'Goed bezig':fast?'Te snel':R.n?'Doorgaan!':'Tik om te zwemmen';
   const st=R.zone?'ready':(R.uw||two()&&R.dove)&&!R.fin?'kick':'';
-  const lb=st==='ready'?(two()?'Keren':'Koprol'):st==='kick'?(brs()&&(!R.uw||R.po||R.kn)?'Been-<br>slag':'Dolfijn-<br>slag'):(two()?'Slag<br>/ Keren':'Slag<br>/ Koprol');
+  const lb=st==='ready'?(flipT()?'Koprol':'Keren'):st==='kick'?(brs()&&(!R.uw||R.po||R.kn)?'Been-<br>slag':'Dolfijn-<br>slag'):(flipT()?'Slag<br>/ Koprol':'Slag<br>/ Keren');
+  const ah=two()?'samen':'arm';if($('hL').textContent!==ah)$('hL').textContent=$('hR').textContent=ah;
   if(st+lb!==R.btn){R.btn=st+lb;const b=$('bT');b.classList.toggle('ready',st==='ready');b.classList.toggle('kick',st==='kick');b.innerHTML=lb}
 }
 
@@ -496,10 +503,10 @@ function draw(){
     cx.fillStyle=m15?'#ffffff':ym<5||ym>20?'#ff5a4e':k%2?'#ffd23f':'#1f5fd1';cx.beginPath();cx.arc(x,y,m15?r*1.2:r,0,7);cx.fill();
     cx.fillStyle='rgba(255,255,255,.5)';cx.beginPath();cx.arc(x-r*.3,y-r*.3,r*.35,0,7);cx.fill()}}
   // swimmers
-  for(const a of R.ai){const w=vis(a.pos),auw=R.t>=0&&!R.idle&&a.uw&&!a.fin;swimmer(X(a.lane+.5),w.y,w.dir,a.cap,a.arm,a.kt,a.v,u,0,false,auw,brs()?Math.sin(a.arm*Math.PI*2+1.6):Math.sin(a.kt*5),S.stroke)}
+  for(const a of R.ai){const w=vis(a.pos),auw=R.t>=0&&!R.idle&&a.uw&&!a.fin;swimmer(X(a.lane+.5),w.y,w.dir,a.cap,a.arm,a.kt,a.v,u,0,false,auw,strokeAt(a.pos)==='breast'?Math.sin(a.arm*Math.PI*2+1.6):Math.sin(a.kt*5),strokeAt(a.pos))}
   const w=vis(R.pos),px=X(ME+.5);
   const py=w.y+(R.idle?Math.sin(t*2)*1.5:0);
-  swimmer(px,py,w.dir,S.cap,R.arm,R.kt,R.v,u,R.flip,true,R.uw&&!R.fin,brs()&&!R.uw?Math.sin((R.kpv%1)*Math.PI):Math.sin(R.kpv*Math.PI*2),S.stroke);
+  swimmer(px,py,w.dir,S.cap,R.arm,R.kt,R.v,u,R.flip,true,R.uw&&!R.fin,brs()&&!R.uw?Math.sin((R.kpv%1)*Math.PI):Math.sin(R.kpv*Math.PI*2),cs());
   R.sx=px;R.sy=py;R.sd=w.dir;R.su=u;
   for(const p of R.parts){cx.fillStyle=`rgba(255,255,255,${Math.min(.9,p.life*1.8).toFixed(3)})`;cx.beginPath();cx.arc(p.x,p.y,p.r,0,7);cx.fill()}
   cx.restore();
@@ -521,10 +528,10 @@ function menu(){
   $('nm').value=S.name;
   $('caps').innerHTML=CAPS.map((c,i)=>`<button style="background:${c}" aria-label="Kleur badmuts ${i+1}" aria-pressed="${c===S.cap}" data-c="${c}"></button>`).join('');
   $('lvs').innerHTML=LV.map((l,i)=>`<button aria-pressed="${i===S.lv}" data-i="${i}">${l.n}</button>`).join('');
-  $('dst').innerHTML=[50,100].map(d=>`<button aria-pressed="${d===S.dist}" data-d="${d}">${d} m</button>`).join('');
+  $('dst').innerHTML=[50,100].map(d=>`<button aria-pressed="${d===S.dist}" data-d="${d}"${im()&&d===50?' disabled':''}>${d} m</button>`).join('');
   $('swr').innerHTML=[['g','Meisje'],['b','Jongen']].map(([k,n])=>`<button aria-pressed="${k===S.sw}" data-w="${k}">${n}</button>`).join('');
   $('stk').innerHTML=Object.keys(STK).map(k=>`<button aria-pressed="${k===S.stroke}" data-s="${k}">${STK[k].n}</button>`).join('');
-  $('how').innerHTML=bk()
+  $('how').innerHTML=im()?'Wisselslag is 100 m: <b>25 m vlinderslag, 25 m rugslag, 25 m schoolslag en 25 m vrije slag</b>, in die volgorde. Bij elke muur wissel je van slag en keer je met <b>Keren</b> (geen koprol bij wisselslag). Per baan gelden de regels van die slag: vlinder met beide armen samen, rug en vrij om de beurt, school met trekken, beenslag, glijden. Na elk keerpunt staat de nieuwe slag in beeld.':bk()
     ?'Rugslag start in het water. Wacht na <i>Op uw plaatsen</i> op de piep en tik dan op een knop om af te zetten. Onder water tik je in een rustig ritme op <b>Dolfijnslag</b> en kom je boven vóór de 15&nbsp;m&#8209;grens. Zwem op je rug met <b>Links</b> en <b>Rechts</b>, om de beurt. De vlaggetjes tonen dat de muur dichtbij is: tik op <b>Koprol</b> als het oplicht.'
     :brs()
     ?'Wacht na <i>Op uw plaatsen</i> op de piep en tik dan op een knop om te duiken. Onder water krijg je <b>één dolfijnslag</b> en <b>één grote onderwaterhaal</b> (beide armen samen), daarna brengt een <b>beenslag</b> je naar boven. Dan zwemmen: tik <b>Links en Rechts samen</b> om te trekken, dan <b>Beenslag</b>, en glij even. Trekken, beenslag, glijden! Tik op <b>Keren</b> als het oplicht bij de muur.'
@@ -536,15 +543,15 @@ function menu(){
   pbLine();
   $('res').hidden=true;$('menu').hidden=false;
 }
-function pbLine(){const p=myPB(),pb=d=>p[S.stroke+d]?fmt(p[S.stroke+d])+' s':'–';$('pbs').textContent=`Records ${STK[S.stroke].n.toLowerCase()}${S.name.trim()?' van '+S.name.trim():''}: 50 m ${pb(50)}  ·  100 m ${pb(100)}`}
+function pbLine(){const p=myPB(),pb=d=>p[S.stroke+d]?fmt(p[S.stroke+d])+' s':'–';$('pbs').textContent=`Records ${STK[S.stroke].n.toLowerCase()}${S.name.trim()?' van '+S.name.trim():''}: `+(im()?`100 m ${pb(100)}`:`50 m ${pb(50)}  ·  100 m ${pb(100)}`)}
 function sndLabel(){const b=$('snd');b.innerHTML=S.snd?'Geluid<br>aan':'Geluid<br>uit';b.setAttribute('aria-pressed',S.snd)}
 function go(){audio();S.name=$('nm').value.trim().slice(0,12);save();$('menu').hidden=true;$('res').hidden=true;newRace(false)}
 
 $('caps').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;S.cap=b.dataset.c;save();menu()});
 $('lvs').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;S.lv=+b.dataset.i;save();menu();newRace(true)});
-$('dst').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;S.dist=+b.dataset.d;save();menu();newRace(true)});
+$('dst').addEventListener('click',e=>{const b=e.target.closest('button');if(!b||b.disabled)return;S.dist=+b.dataset.d;save();menu();newRace(true)});
 $('swr').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;S.sw=b.dataset.w;save();menu();newRace(true)});
-$('stk').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;S.stroke=b.dataset.s;save();menu();newRace(true)});
+$('stk').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;S.stroke=b.dataset.s;if(im())S.dist=100;save();menu();newRace(true)});
 $('nm').addEventListener('input',e=>{S.name=e.target.value.trim().slice(0,12);save();pbLine()});
 $('start').addEventListener('click',go);
 $('again').addEventListener('click',go);
