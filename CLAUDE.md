@@ -65,6 +65,11 @@ Top to bottom:
    Colours: `--navy #121a3d` (uniform), `--blue #2347c0` (BZK cap), `--coral #e1251b`
    (club red; the variable name is historical), `--sun #ffd23f` (focus ring only).
    Dark mode is supported via `prefers-color-scheme` and `data-theme` on `<html>`.
+   Type scale (kept deliberately compact, owner asked for smaller text): body 15 px,
+   menu labels/buttons 13 px, instructions 13.5 px, header stats 16 px with 11 px
+   captions, menu title 28 px, arm buttons 19 px, toasts 14 px. Text inputs stay 16 px
+   so iOS doesn't zoom. Menu controls are 38 px tall, game buttons much larger.
+   The instructions sit in a collapsed `<details class="how">` to keep the menu short.
 2. `.board` header: BZK pill, title, stats `#tm` (time), `#lp` (length), `#pl` (place),
    `#snd` sound toggle. Uses `env(safe-area-inset-*)` padding for the iPhone notch.
 3. `#stage`: `<canvas id="pool">`, `#count` (start-sequence text), `#toast` (coaching
@@ -147,7 +152,8 @@ Where user-facing text lives (all must move into a dictionary):
 1. Static HTML: header stats labels, sound button, menu labels (`Zwemslag`,
    `Zwemmer`, `Naam zwemmer`, `Kleur badmuts`, `Niveau`, `Afstand`), buttons (`Start de race`,
    `Nog een race`, `Instellingen`), `Snelheid`, `Links`/`Rechts`, script lines
-   `Allez BZK!` / `Goed gezwommen!`, input placeholder, all `aria-label`s, `<title>`.
+   `Allez BZK!` / `Goed gezwommen!`, the `Hoe speel je?` summary of the instructions
+   box, input placeholder, all `aria-label`s, `<title>`.
 2. `LV[].n` (level names) and `STK[].n` / `STK[].turn` (stroke names and turn names).
 3. `newRace()` → `R.ev[].x` (start-sequence texts).
 4. Every `say('…')` call (coaching toasts) in `step`, `dive`, `kick`, `flyPull`,
@@ -221,6 +227,7 @@ stay "Op uw plaatsen…" or show a translation next to it.
 | Nieuw persoonlijk record! Vorig record: {time} s | New personal best! Old best: {time} s |
 | Eerste race: dit is je record om te verbreken! | First race: that's your personal best to beat! |
 | Allez BZK! / Goed gezwommen! | Go BZK! / Well swum! |
+| Hoe speel je? | How to play |
 
 ## Sounds
 
