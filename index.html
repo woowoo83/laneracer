@@ -100,6 +100,8 @@ button:focus-visible,input:focus-visible{outline:3px solid var(--sun);outline-of
       <p id="how"></p>
       <div class="f">Zwemslag</div>
       <div class="seg" id="stk" style="font-size:14px"></div>
+      <div class="f">Zwemmer</div>
+      <div class="seg two" id="swr"></div>
       <label class="f" for="nm">Naam zwemmer</label>
       <input id="nm" maxlength="12" placeholder="Typ een naam" autocomplete="off">
       <div class="f">Kleur badmuts</div>
@@ -158,9 +160,10 @@ const RIV=['#0f8f86','#ff8a1f','#1b1b1b','#f2b8c6','#19b5a5','#ffffff','#ffcc00'
 const LV=[{n:'Club',t:[44,50]},{n:'Regio',t:[35,39]},{n:'Kampioen',t:[28.5,31]}];
 const L=25,N=6,ME=3,VMAX=2.5;
 const STK={free:{n:'Vrije slag',k:1,turn:'Koprol'},fly:{n:'Vlinderslag',k:1.08,turn:'Keren'},breast:{n:'Schoolslag',k:1.18,turn:'Keren'},back:{n:'Rugslag',k:1.1,turn:'Koprol'}};
-let S={name:'',cap:CAPS[0],lv:0,dist:50,pb:{},snd:true,stroke:'free'};
+let S={name:'',cap:CAPS[0],lv:0,dist:50,pb:{},snd:true,stroke:'free',sw:'g'};
 try{const s=JSON.parse(localStorage.getItem('laneRacer.v1')||'null');if(s&&typeof s==='object')Object.assign(S,s)}catch(e){}
 if(!STK[S.stroke])S.stroke='free';
+if(S.sw!=='b')S.sw='g';
 if(!CAPS.includes(S.cap)||!S.bzk){S.cap=CAPS[0];S.bzk=1}
 if(![0,1,2].includes(S.lv))S.lv=0;
 if(![50,100].includes(S.dist))S.dist=50;
@@ -171,7 +174,7 @@ const bk=()=>S.stroke==='back',flipT=()=>STK[S.stroke].turn==='Koprol',fly=()=>S
 const save=()=>{try{localStorage.setItem('laneRacer.v1',JSON.stringify(S))}catch(e){}};
 const ord=n=>n+(n===1?'ste':'de');
 const fmt=t=>t.toFixed(2);
-let R=null,W=0,H=0,dpr=1,lastTs=0,toastTimer=0,ac=null,noise=null;
+let R_U=10,R=null,W=0,H=0,dpr=1,lastTs=0,toastTimer=0,ac=null,noise=null;
 
 const SND=['whistle_short','whistle_long','marks','beep','dive','claps','crowd_loop','grandpa_allez','mom_komaan','mom_finish'];
 const alice=()=>S.name.trim().toLowerCase()==='alice';
@@ -385,14 +388,24 @@ function dark(){const t=document.documentElement.dataset.theme;return t?t==='dar
 function rr(x,y,w,h,r){cx.beginPath();if(cx.roundRect)cx.roundRect(x,y,w,h,r);else cx.rect(x,y,w,h)}
 function lum(h){const n=parseInt(h.slice(1),16);return((n>>16)*.299+((n>>8)&255)*.587+(n&255)*.114)/255}
 
+function torso(rx,me){
+  const suit=me?'#121a3d':'#2a3846';
+  if(S.sw!=='b'){cx.fillStyle=suit;cx.beginPath();cx.ellipse(0,R_U*.15,rx,R_U*.8,0,0,7);cx.fill();if(me){cx.fillStyle='#e1251b';cx.fillRect(-R_U*.08,-R_U*.2,R_U*.16,R_U*.95)}return}
+  const u=R_U;
+  cx.save();cx.beginPath();cx.ellipse(0,u*.15,rx,u*.8,0,0,7);cx.fillStyle='#eebf98';cx.fill();cx.clip();
+  cx.fillStyle='rgba(160,90,60,.18)';cx.fillRect(-u*.03,-u*.45,u*.06,u*.8);
+  cx.fillStyle=suit;cx.fillRect(-u,u*.38,u*2,u);
+  if(me){cx.fillStyle='#e1251b';cx.fillRect(-u,u*.36,u*2,u*.08)}
+  cx.restore();
+}
+
 function diver(cap,wave,u,me){
   cx.globalAlpha=.6;
   cx.lineCap='round';cx.strokeStyle='#eebf98';cx.lineWidth=u*.3;
   const len=u*(1.65+.25*wave),sw=wave*u*.08;
   cx.beginPath();cx.moveTo(0,u*.7);cx.lineTo(sw,len);cx.stroke();
   cx.fillStyle='#eebf98';cx.beginPath();cx.ellipse(sw,len+u*.1,u*.26*(1+.3*Math.abs(wave)),u*.14,0,0,7);cx.fill();
-  cx.fillStyle=me?'#121a3d':'#2a3846';cx.beginPath();cx.ellipse(0,u*.15,u*.36,u*.8,0,0,7);cx.fill();
-  if(me){cx.fillStyle='#e1251b';cx.fillRect(-u*.07,-u*.2,u*.14,u*.95)}
+  R_U=u;torso(u*.36,me);
   cx.strokeStyle='#eebf98';cx.lineWidth=u*.18;
   for(const s of[-1,1]){cx.beginPath();cx.moveTo(s*u*.3,-u*.4);cx.lineTo(s*u*.1,-u*1.75);cx.stroke()}
   cx.fillStyle=cap;cx.beginPath();cx.arc(0,-u*.8,u*.3,0,7);cx.fill();
@@ -411,8 +424,7 @@ function swimmer(x,y,dir,cap,arm,kt,v,u,flip,me,uw,wave,fl){
   if(isB){const kw=Math.max(0,wave);cx.beginPath();for(const s of[-1,1]){cx.moveTo(s*u*.16,u*.7);cx.lineTo(s*(u*.28+kw*u*.5),u*1.2);cx.lineTo(s*(u*.14+kw*u*.75),u*1.75-kw*u*.25)}cx.stroke()}
   else if(fl){const ln=u*(1.65+.2*wave);cx.lineWidth=u*.3;cx.beginPath();cx.moveTo(0,u*.7);cx.lineTo(wave*u*.06,ln);cx.stroke();cx.fillStyle='#eebf98';cx.beginPath();cx.ellipse(wave*u*.06,ln+u*.1,u*.26,u*.14,0,0,7);cx.fill()}
   else{cx.beginPath();cx.moveTo(-u*.17,u*.7);cx.lineTo(-u*.2+k,u*1.75);cx.moveTo(u*.17,u*.7);cx.lineTo(u*.2-k,u*1.75);cx.stroke()}
-  cx.fillStyle=me?'#121a3d':'#2a3846';cx.beginPath();cx.ellipse(0,u*.15,u*.42,u*.8,0,0,7);cx.fill();
-  if(me){cx.fillStyle='#e1251b';cx.fillRect(-u*.08,-u*.2,u*.16,u*.95)}
+  R_U=u;torso(u*.42,me);
   cx.fillStyle='#eebf98';cx.beginPath();cx.ellipse(0,-u*.42,u*.46,u*.2,0,0,7);cx.fill();
   for(const s of[-1,1]){
     const p=(arm+(s>0&&!fl&&!isB?.5:0))*Math.PI*2,reach=Math.cos(p);
@@ -495,6 +507,7 @@ function menu(){
   $('caps').innerHTML=CAPS.map((c,i)=>`<button style="background:${c}" aria-label="Kleur badmuts ${i+1}" aria-pressed="${c===S.cap}" data-c="${c}"></button>`).join('');
   $('lvs').innerHTML=LV.map((l,i)=>`<button aria-pressed="${i===S.lv}" data-i="${i}">${l.n}</button>`).join('');
   $('dst').innerHTML=[50,100].map(d=>`<button aria-pressed="${d===S.dist}" data-d="${d}">${d} m</button>`).join('');
+  $('swr').innerHTML=[['g','Meisje'],['b','Jongen']].map(([k,n])=>`<button aria-pressed="${k===S.sw}" data-w="${k}">${n}</button>`).join('');
   $('stk').innerHTML=Object.keys(STK).map(k=>`<button aria-pressed="${k===S.stroke}" data-s="${k}">${STK[k].n}</button>`).join('');
   $('how').innerHTML=bk()
     ?'Rugslag start in het water. Wacht na <i>Op uw plaatsen</i> op de piep en tik dan op een knop om af te zetten. Onder water tik je in een rustig ritme op <b>Dolfijnslag</b> en kom je boven vóór de 15&nbsp;m&#8209;grens. Zwem op je rug met <b>Links</b> en <b>Rechts</b>, om de beurt. De vlaggetjes tonen dat de muur dichtbij is: tik op <b>Koprol</b> als het oplicht.'
@@ -514,6 +527,7 @@ function go(){audio();S.name=$('nm').value.trim().slice(0,12);save();$('menu').h
 $('caps').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;S.cap=b.dataset.c;save();menu()});
 $('lvs').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;S.lv=+b.dataset.i;save();menu();newRace(true)});
 $('dst').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;S.dist=+b.dataset.d;save();menu();newRace(true)});
+$('swr').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;S.sw=b.dataset.w;save();menu();newRace(true)});
 $('stk').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;S.stroke=b.dataset.s;save();menu();newRace(true)});
 $('nm').addEventListener('input',e=>{S.name=e.target.value.trim().slice(0,12);save()});
 $('start').addEventListener('click',go);

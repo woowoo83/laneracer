@@ -79,14 +79,14 @@ Top to bottom:
 | Area | Names | Notes |
 |---|---|---|
 | Constants | `CAPS` (cap colours, `[0]` = BZK blue), `RIV` (rival caps), `LV` (levels with rival 50 m target times), `STK` (strokes), `L=25` pool length, `N=6` lanes, `ME=3` player lane index (lane 4), `VMAX=2.5` m/s | |
-| Settings | `S = {name, cap, lv, dist, pb, snd, stroke, bzk}` | Saved with `save()` to `localStorage['laneRacer.v1']`. Personal bests: `S.pb[stroke+dist]`, e.g. `pb.free50`, `pb.back100`. |
+| Settings | `S = {name, cap, lv, dist, pb, snd, stroke, sw, bzk}` — `sw` is the swimmer type, `'g'` girl (default) or `'b'` boy | Saved with `save()` to `localStorage['laneRacer.v1']`. Personal bests: `S.pb[stroke+dist]`, e.g. `pb.free50`, `pb.back100`. |
 | Stroke helpers | `bk()` back, `fly()`, `brs()` breast, `two()` = fly or breast (two-arm strokes), `flipT()` = stroke uses a flip turn | `flipT()` currently compares the **Dutch label** `turn==='Koprol'` — change this to a flag before translating (see Language). |
 | Audio | `SND` list, `raw`/`buf` (fetched → decoded on first tap), `sfx(name, vol, loop)`, `crowdStart/Level/Stop`, `audio()` (creates AudioContext in a user gesture), fallbacks `beep()` and `splash()` when a clip isn't loaded | iOS needs the AudioContext created inside a tap: `audio()` runs from the Start button. |
 | Race | `newRace(idle)` builds `R`; `step(dt)` physics; `hud()` updates DOM each frame; `draw()` renders canvas; `frame()` is the rAF loop | `R.idle=true` = preview behind the menu. |
 | Input | `stroke(side)` for Left/Right (side 1/2), `kick()` for the middle button, `dive()`, `doTurn()`, `flyPull()`, `brPull()`, `brKick()` | Two-arm strokes pair Left+Right if within 0.15 s (`R.pend`). |
 | Results | `finish()` → place, PB, sounds, fills `#res` after 1.1 s | |
-| Menu | `menu()` renders stroke/level/distance/cap pickers, instructions `#how`, PB line | Event delegation on `#stk`, `#lvs`, `#dst`, `#caps`. |
-| Drawing | `swimmer()` (surface; per-stroke arms/legs; backstroke draws a face), `diver()` (underwater, translucent), `tag()` (name pill), `draw()` (deck, water, caustics, lane lines, flags, ropes with white 10/15 m beads, swimmers, particles, blocks) | Positions: `vis(pos)` maps race distance to the lane, alternating direction per length. |
+| Menu | `menu()` renders swimmer-type/stroke/level/distance/cap pickers, instructions `#how`, PB line | Event delegation on `#swr`, `#stk`, `#lvs`, `#dst`, `#caps`. |
+| Drawing | `swimmer()` (surface; per-stroke arms/legs; backstroke draws a face), `diver()` (underwater, translucent), `torso()` (body: girl = navy swimsuit with red stripe; boy = bare torso with navy jammers and red waistband; rivals use grey; all six swimmers follow `S.sw`, so a boy races boys), `tag()` (name pill), `draw()` (deck, water, caustics, lane lines, flags, ropes with white 10/15 m beads, swimmers, particles, blocks) | Positions: `vis(pos)` maps race distance to the lane, alternating direction per length. |
 
 ### Race state `R` (main fields)
 
@@ -145,7 +145,7 @@ translation layer yet. `<html lang="nl">`, manifest `lang: "nl"`.
 Where user-facing text lives (all must move into a dictionary):
 
 1. Static HTML: header stats labels, sound button, menu labels (`Zwemslag`,
-   `Naam zwemmer`, `Kleur badmuts`, `Niveau`, `Afstand`), buttons (`Start de race`,
+   `Zwemmer`, `Naam zwemmer`, `Kleur badmuts`, `Niveau`, `Afstand`), buttons (`Start de race`,
    `Nog een race`, `Instellingen`), `Snelheid`, `Links`/`Rechts`, script lines
    `Allez BZK!` / `Goed gezwommen!`, input placeholder, all `aria-label`s, `<title>`.
 2. `LV[].n` (level names) and `STK[].n` / `STK[].turn` (stroke names and turn names).
@@ -154,7 +154,7 @@ Where user-facing text lives (all must move into a dictionary):
    `brPull`, `brKick`, `stroke`, `doTurn`.
 5. `hud()` → `#rw` rhythm words and the middle-button label `lb`.
 6. `finish()` → medal title, result message, PB message.
-7. `menu()` → the four `#how` instruction texts, PB line, `'nog geen'`.
+7. `menu()` → the four `#how` instruction texts, swimmer-type labels `Meisje`/`Jongen`, PB line, `'nog geen'`.
 8. `sndLabel()`, `tag()` default name `'Jij'`, `ord()` (Dutch: 1ste, 2de …; English:
    1st, 2nd, 3rd, 4th …).
 9. `index.html` `<meta name="claude:search">` is English on purpose (search metadata).
@@ -189,7 +189,8 @@ stay "Op uw plaatsen…" or show a translation next to it.
 | Baanracer | Lane Racer |
 | tijd / baan / plaats | time / length / place |
 | Geluid aan / uit | Sound on / off |
-| Zwemslag, Naam zwemmer, Kleur badmuts, Niveau, Afstand | Stroke, Swimmer's name, Cap color, Race level, Distance |
+| Zwemslag, Zwemmer, Naam zwemmer, Kleur badmuts, Niveau, Afstand | Stroke, Swimmer, Swimmer's name, Cap color, Race level, Distance |
+| Meisje / Jongen | Girl / Boy |
 | Vrije slag, Vlinderslag, Schoolslag, Rugslag | Freestyle, Butterfly, Breaststroke, Backstroke |
 | Club, Regio, Kampioen | Club, Regional, Champs |
 | Koprol / Keren | Flip turn / Turn |
@@ -242,7 +243,7 @@ MP3. Timestamps in the source video:
 | `mom_komaan.mp3` | 44.10–46.50 s | Mom: "Komaan Alice" |
 | `mom_finish.mp3` | 87.20–91.20 s | Mom cheering at the finish |
 
-**Family clips play only when the swimmer name is "Alice"** (`alice()`,
+**Family clips play only when the swimmer name is "Alice"** (whatever the swimmer type) (`alice()`,
 case-insensitive, trimmed). The family asked for this. Rules in `step()`:
 grandpa when she is **behind** (place > 1), mom's "Komaan" when she leads, plus once in
 the last 10 m; at least 3.8 s between clips, 7–11 s between random calls. At the finish
