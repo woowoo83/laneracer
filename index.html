@@ -167,6 +167,8 @@ const CAPS=['#2347c0','#e1251b','#ff4f8b','#ffd23f','#2fd17a','#f4f7fa'];
 const RIV=['#0f8f86','#ff8a1f','#1b1b1b','#f2b8c6','#19b5a5','#ffffff','#ffcc00'];
 const LV=[{n:'Club',t:[44,50]},{n:'Regio',t:[35,39]},{n:'Kampioen',t:[28.5,31]}];
 const L=25,N=6,ME=3,VMAX=2.5;
+// Adaptive rivals per level: [fastest, slowest] rival time as a factor of the player's record
+const ADAPT=[[1.03,1.12],[1.0,1.08],[.98,1.05]];
 const STK={free:{n:'Vrije slag',k:1,turn:'Koprol'},fly:{n:'Vlinderslag',k:1.08,turn:'Keren'},breast:{n:'Schoolslag',k:1.18,turn:'Keren'},back:{n:'Rugslag',k:1.1,turn:'Koprol'}};
 let S={name:'',cap:CAPS[0],lv:0,dist:50,pb:{},snd:true,stroke:'free',sw:'g'};
 try{const s=JSON.parse(localStorage.getItem('laneRacer.v1')||'null');if(s&&typeof s==='object')Object.assign(S,s)}catch(e){}
@@ -178,6 +180,10 @@ if(![50,100].includes(S.dist))S.dist=50;
 S.name=typeof S.name==='string'?S.name.slice(0,12):'';
 if(!S.pb||typeof S.pb!=='object')S.pb={};
 for(const k of Object.keys(S.pb)){if(typeof S.pb[k]!=='number'){delete S.pb[k];continue}if(k==='50'||k==='100'){if(!S.pb['free'+k])S.pb['free'+k]=S.pb[k];delete S.pb[k]}}
+const pk=()=>S.name.trim().toLowerCase()||'_';
+if(!S.pbs||typeof S.pbs!=='object'){S.pbs={};if(Object.keys(S.pb).length)S.pbs[pk()]={...S.pb}}
+for(const n of Object.keys(S.pbs))if(!S.pbs[n]||typeof S.pbs[n]!=='object')delete S.pbs[n];
+const myPB=()=>S.pbs[pk()]||{};
 const bk=()=>S.stroke==='back',flipT=()=>STK[S.stroke].turn==='Koprol',fly=()=>S.stroke==='fly',brs=()=>S.stroke==='breast',two=()=>fly()||brs();
 const save=()=>{try{localStorage.setItem('laneRacer.v1',JSON.stringify(S))}catch(e){}};
 const ord=n=>n+(n===1?'ste':'de');
@@ -203,10 +209,11 @@ function say(t,ms=900){const e=$('toast');e.textContent=t;e.classList.add('on');
 function newRace(idle){
   const lv=LV[S.lv],k=S.dist/50*(S.dist>50?1.06:1)*STK[S.stroke].k;
   const pool=RIV.filter(c=>c!==S.cap).sort(()=>Math.random()-.5);
-  const ai=[];
+  const ai=[],pb=idle?0:myPB()[S.stroke+S.dist],floor=S.dist/2.3*STK[S.stroke].k;
   for(let i=0;i<N;i++){
     if(i===ME)continue;
-    const tt=(lv.t[0]+Math.random()*(lv.t[1]-lv.t[0]))*k;
+    let tt=(lv.t[0]+Math.random()*(lv.t[1]-lv.t[0]))*k;
+    if(pb){const A=ADAPT[S.lv],r=ai.length/4;tt=Math.min(tt,Math.max(floor,pb*(A[0]+(A[1]-A[0])*r+(Math.random()-.5)*.01)))}
     ai.push({lane:i,cap:pool[ai.length%pool.length],pos:0,v:0,va:S.dist/(tt-.6),ph:Math.random()*6,arm:Math.random(),kt:Math.random()*5,fin:0,ul:6+Math.random()*4,uw:false});
   }
   const hold=1+Math.random()*.8,tm=-(1.9+hold),tl=tm-.7-2.8,ts=tl-.4-1.5;
@@ -361,8 +368,8 @@ function doTurn(){
 
 function finish(){
   R.place=1+R.ai.filter(a=>a.fin&&a.fin<=R.fin).length;
-  const key=S.stroke+S.dist,old=S.pb[key],isPB=!old||R.fin<old;
-  if(isPB){S.pb[key]=R.fin;save()}
+  const key=S.stroke+S.dist,old=myPB()[key],isPB=!old||R.fin<old;
+  if(isPB){(S.pbs[pk()]=S.pbs[pk()]||{})[key]=R.fin;save()}
   if(alice()&&buf.mom_finish){crowdStop(1.2);sfx('mom_finish',1)}
   else{crowdLevel(1);setTimeout(()=>crowdStop(1.2),2500)}
   if(R.place<=3)setTimeout(()=>sfx('claps',.9),900);
@@ -525,10 +532,11 @@ function menu(){
     ?'Wacht na <i>Op uw plaatsen</i> op de piep en tik dan op een knop om te duiken. Onder water tik je in een rustig ritme op <b>Dolfijnslag</b> en kom je boven vóór de 15&nbsp;m&#8209;grens. Tik <b>Links en Rechts tegelijk</b> voor elke vlinderhaal, met één <b>beenslag</b> tussen twee halen. Grote, rustige halen zijn sneller dan snelle. Tik op <b>Keren</b> als het oplicht bij de muur.'
     :'Wacht na <i>Op uw plaatsen</i> op de piep en tik dan op een knop om te duiken. Onder water tik je in een rustig ritme op <b>Dolfijnslag</b>, tik daarna op een arm om boven te komen vóór de 15&nbsp;m&#8209;grens (witte bolletjes op de lijn). Zwem met <b>Links</b> en <b>Rechts</b>, om de beurt. Licht <b>Koprol</b> op bij de muur? Tik erop om te keren.';
   $('hL').textContent=$('hR').textContent=two()?'samen':'arm';
-  const pb=d=>S.pb[S.stroke+d]?fmt(S.pb[S.stroke+d])+' s':'–';
-  $('pbs').textContent=`Records ${STK[S.stroke].n.toLowerCase()}: 50 m ${pb(50)}  ·  100 m ${pb(100)}`;
+  $('how').innerHTML+=' Hoe sneller je record, hoe sneller de tegenstanders.';
+  pbLine();
   $('res').hidden=true;$('menu').hidden=false;
 }
+function pbLine(){const p=myPB(),pb=d=>p[S.stroke+d]?fmt(p[S.stroke+d])+' s':'–';$('pbs').textContent=`Records ${STK[S.stroke].n.toLowerCase()}${S.name.trim()?' van '+S.name.trim():''}: 50 m ${pb(50)}  ·  100 m ${pb(100)}`}
 function sndLabel(){const b=$('snd');b.innerHTML=S.snd?'Geluid<br>aan':'Geluid<br>uit';b.setAttribute('aria-pressed',S.snd)}
 function go(){audio();S.name=$('nm').value.trim().slice(0,12);save();$('menu').hidden=true;$('res').hidden=true;newRace(false)}
 
@@ -537,7 +545,7 @@ $('lvs').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)r
 $('dst').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;S.dist=+b.dataset.d;save();menu();newRace(true)});
 $('swr').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;S.sw=b.dataset.w;save();menu();newRace(true)});
 $('stk').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;S.stroke=b.dataset.s;save();menu();newRace(true)});
-$('nm').addEventListener('input',e=>{S.name=e.target.value.trim().slice(0,12);save()});
+$('nm').addEventListener('input',e=>{S.name=e.target.value.trim().slice(0,12);save();pbLine()});
 $('start').addEventListener('click',go);
 $('again').addEventListener('click',go);
 $('back').addEventListener('click',()=>{crowdStop();menu();newRace(true)});

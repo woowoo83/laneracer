@@ -90,7 +90,7 @@ Top to bottom:
 | Area | Names | Notes |
 |---|---|---|
 | Constants | `CAPS` (cap colours, `[0]` = BZK blue), `RIV` (rival caps), `LV` (levels with rival 50 m target times), `STK` (strokes), `L=25` pool length, `N=6` lanes, `ME=3` player lane index (lane 4), `VMAX=2.5` m/s | |
-| Settings | `S = {name, cap, lv, dist, pb, snd, stroke, sw, bzk}` — `sw` is the swimmer type, `'g'` girl (default) or `'b'` boy | Saved with `save()` to `localStorage['laneRacer.v1']`. Personal bests: `S.pb[stroke+dist]`, e.g. `pb.free50`, `pb.back100`. |
+| Settings | `S = {name, cap, lv, dist, pbs, pb, snd, stroke, sw, bzk}` — `sw` is the swimmer type, `'g'` girl (default) or `'b'` boy | Saved with `save()` to `localStorage['laneRacer.v1']`. Personal bests are **per player name**: `S.pbs[pk()][stroke+dist]`, where `pk()` is the lower-cased trimmed name (`'_'` when empty), e.g. `pbs.alice.free50`. Read them with `myPB()`. `S.pb` is the legacy per-phone record object: on first load it is copied into `S.pbs` under the current name; it is kept but no longer written. |
 | Stroke helpers | `bk()` back, `fly()`, `brs()` breast, `two()` = fly or breast (two-arm strokes), `flipT()` = stroke uses a flip turn | `flipT()` currently compares the **Dutch label** `turn==='Koprol'` — change this to a flag before translating (see Language). |
 | Audio | `SND` list, `raw`/`buf` (fetched → decoded on first tap), `sfx(name, vol, loop)`, `crowdStart/Level/Stop`, `audio()` (creates AudioContext in a user gesture), fallbacks `beep()` and `splash()` when a clip isn't loaded | iOS needs the AudioContext created inside a tap: `audio()` runs from the Start button. |
 | Race | `newRace(idle)` builds `R`; `step(dt)` physics; `hud()` updates DOM each frame; `draw()` renders canvas; `frame()` is the rAF loop | `R.idle=true` = preview behind the menu. |
@@ -141,6 +141,16 @@ All numbers live in `step()`, `stroke()`, `kick()`, `flyPull()`, `brPull()`, `br
 - **Rivals:** each gets a target time from `LV[level].t` (50 m), × `STK[stroke].k`,
   × 2.12 for 100 m. Speed wobbles ±8 %; underwater for the first 6–10 m of each length.
   Levels: Club 44–50 s, Regio 35–39 s, Kampioen 28.5–31 s (freestyle 50 m).
+  `va = dist / (target − 0.6)` compensates for the 1.2 s start ramp.
+- **Adaptive rivals** (owner's request: "harder as the player gets faster"): when the
+  current player has a record for this stroke + distance, rival targets become
+  `min(level time, max(floor, record × factor))`, so rivals only ever get harder.
+  Factors spread the five rivals from fastest to slowest: `ADAPT` =
+  Club `[1.03, 1.12]`, Regio `[1.00, 1.08]`, Kampioen `[0.98, 1.05]` (± 0.5 % noise).
+  So on Club you win by swimming close to your record, on Regio you must match it, on
+  Kampioen you must beat it by about 2 %. `floor = dist / 2.3 × STK[stroke].k` stops
+  impossible rivals. The menu text tells the player rivals follow their record.
+  Tune difficulty by changing `ADAPT`.
 - **Place** during the race = 1 + rivals ahead; final place counts rivals who finished
   first.
 
@@ -166,8 +176,9 @@ Where user-facing text lives (all must move into a dictionary):
    `brPull`, `brKick`, `stroke`, `doTurn`.
 5. `hud()` → `#rw` rhythm words and the middle-button label `lb`.
 6. `finish()` → medal title, result message, PB message.
-7. `menu()` → the four `#how` instruction texts, swimmer-type labels `Meisje`/`Jongen`, PB line (`–` when there is no record yet).
-8. `sndLabel()`, `tag()` default name `'Jij'`, `ord()` (Dutch: 1ste, 2de …; English:
+7. `menu()` → the four `#how` instruction texts plus the appended sentence
+   `Hoe sneller je record, hoe sneller de tegenstanders.`, swimmer-type labels `Meisje`/`Jongen`, PB line (`–` when there is no record yet).
+8. `pbLine()` (`Records {stroke} van {name}: …`), `sndLabel()`, `tag()` default name `'Jij'`, `ord()` (Dutch: 1ste, 2de …; English:
    1st, 2nd, 3rd, 4th …).
 9. `index.html` `<meta name="claude:search">` is English on purpose (search metadata).
 
@@ -234,6 +245,8 @@ stay "Op uw plaatsen…" or show a translation next to it.
 | Eerste race: dit is je record om te verbreken! | First race: that's your personal best to beat! |
 | Allez BZK! / Goed gezwommen! | Go BZK! / Well swum! |
 | Hoe speel je? | How to play |
+| Hoe sneller je record, hoe sneller de tegenstanders. | The faster your record, the faster your rivals. |
+| Records {stroke} van {name}: 50 m … · 100 m … | {name}'s {stroke} records: 50 m … · 100 m … |
 
 ## Sounds
 
