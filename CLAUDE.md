@@ -25,7 +25,8 @@ The owner's stated plans: **add a language setting** (Dutch/English, maybe more)
 ```
 index.html               The whole game: markup, styles, script (≈560 lines)
 manifest.webmanifest     PWA manifest (name, icons, fullscreen, portrait, navy theme)
-sw.js                    Service worker: precache + offline, cache name 'baanracer-vN'
+sw.js                    Service worker: page network-first (no-cache revalidation),
+                         other files cache-first; cache name 'baanracer-vN'
 snd/*.mp3                10 sound clips cut from a real BZK race video (see Sounds)
 fonts/*.woff2            Montserrat (500–800, 800/900 italic) + Kaushan Script, self-hosted
 icons/*.png              App icons 192/512, maskable 512, apple-touch-icon 180, favicon
@@ -70,6 +71,11 @@ Top to bottom:
    captions, menu title 28 px, arm buttons 19 px, toasts 14 px. Text inputs stay 16 px
    so iOS doesn't zoom. Menu controls are 38 px tall, game buttons much larger.
    The instructions sit in a collapsed `<details class="how">` to keep the menu short.
+   **The whole menu must fit on one screen without scrolling** (owner's request):
+   Zwemmer and Afstand share a row (`.row2`), title and "Allez BZK!" share the band,
+   and a `@media (max-height:680px)` block tightens spacing further. Verified to fit at
+   360×640, 360×780, 375×667, 390×844 and 412×915. If you add a menu control, check
+   this again (`card.scrollHeight <= card.clientHeight`).
 2. `.board` header: BZK pill, title, stats `#tm` (time), `#lp` (length), `#pl` (place),
    `#snd` sound toggle. Uses `env(safe-area-inset-*)` padding for the iPhone notch.
 3. `#stage`: `<canvas id="pool">`, `#count` (start-sequence text), `#toast` (coaching
@@ -160,7 +166,7 @@ Where user-facing text lives (all must move into a dictionary):
    `brPull`, `brKick`, `stroke`, `doTurn`.
 5. `hud()` → `#rw` rhythm words and the middle-button label `lb`.
 6. `finish()` → medal title, result message, PB message.
-7. `menu()` → the four `#how` instruction texts, swimmer-type labels `Meisje`/`Jongen`, PB line, `'nog geen'`.
+7. `menu()` → the four `#how` instruction texts, swimmer-type labels `Meisje`/`Jongen`, PB line (`–` when there is no record yet).
 8. `sndLabel()`, `tag()` default name `'Jij'`, `ord()` (Dutch: 1ste, 2de …; English:
    1st, 2nd, 3rd, 4th …).
 9. `index.html` `<meta name="claude:search">` is English on purpose (search metadata).

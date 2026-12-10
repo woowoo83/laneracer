@@ -64,31 +64,32 @@ button:focus-visible,input:focus-visible{outline:3px solid var(--sun);outline-of
 #count.sm{font-size:clamp(22px,6.5vw,32px)}
 #toast{position:absolute;left:50%;top:40%;transform:translate(-50%,-50%) scale(.9);background:rgba(7,43,68,.88);color:#fff;padding:8px 14px;border-radius:999px;font-size:14px;font-weight:700;opacity:0;transition:.18s;pointer-events:none;width:max-content;max-width:88%;text-align:center;line-height:1.25}
 #toast.on{opacity:1;transform:translate(-50%,-50%) scale(1)}
-.sheet{position:fixed;inset:0;z-index:5;display:grid;place-items:center;padding:14px;background:rgba(6,25,42,.55)}
+.sheet{position:fixed;inset:0;z-index:5;display:grid;place-items:center;padding:max(10px,env(safe-area-inset-top)) 12px max(10px,env(safe-area-inset-bottom));background:rgba(6,25,42,.55)}
 .sheet[hidden]{display:none}
-.card{width:100%;max-width:400px;max-height:100%;overflow:auto;background:var(--panel);color:var(--ink);border-radius:20px;padding:18px 18px 20px;box-shadow:0 18px 40px rgba(0,0,0,.3);-webkit-user-select:text;user-select:text}
-.card h2{font-size:28px;line-height:1.05;margin:0 0 4px;font-weight:900;font-style:italic;color:var(--ink)}
+.card{width:100%;max-width:400px;max-height:100%;overflow:auto;background:var(--panel);color:var(--ink);border-radius:20px;padding:14px 16px 16px;box-shadow:0 18px 40px rgba(0,0,0,.3);-webkit-user-select:text;user-select:text}
+.card h2{font-size:26px;line-height:1.05;margin:0 0 4px;font-weight:900;font-style:italic;color:var(--ink)}
 .script{font-family:"Kaushan Script",cursive;color:var(--coral);font-size:20px;line-height:1.2;margin:0 0 10px}
-.card .band{margin:-18px -18px 12px;padding:14px 18px 11px;background:var(--blue);color:#fff;border-radius:20px 20px 0 0;border-bottom:4px solid var(--coral)}
+.card .band{margin:-14px -16px 10px;padding:11px 16px 9px;background:var(--blue);color:#fff;border-radius:20px 20px 0 0;border-bottom:4px solid var(--coral);display:flex;align-items:baseline;justify-content:space-between;gap:8px;flex-wrap:wrap}
+.row2{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
 .card .band h2{color:#fff;margin:0}
-.card .band .script{color:#fff;margin:0}
+.card .band .script{color:#fff;margin:0;font-size:18px}
 .card p{margin:0 0 8px;color:var(--mut);font-size:13.5px;line-height:1.5}
-.f{display:block;font-weight:700;font-size:13px;margin:12px 0 5px}
-.card input{width:100%;font:inherit;font-size:16px;padding:8px 12px;border-radius:10px;border:1.5px solid var(--mut);background:transparent;color:var(--ink)}
+.f{display:block;font-weight:700;font-size:12.5px;margin:9px 0 4px}
+.card input{width:100%;font:inherit;font-size:16px;padding:6px 12px;border-radius:10px;border:1.5px solid var(--mut);background:transparent;color:var(--ink)}
 .sw{display:flex;gap:8px;flex-wrap:wrap}
-.sw button{width:38px;height:38px;border-radius:50%;border:2px solid rgba(0,0,0,.12);box-shadow:inset 0 -4px 0 rgba(0,0,0,.16)}
+.sw button{width:34px;height:34px;border-radius:50%;border:2px solid rgba(0,0,0,.12);box-shadow:inset 0 -4px 0 rgba(0,0,0,.16)}
 .sw button[aria-pressed=true]{border-color:transparent;box-shadow:inset 0 -4px 0 rgba(0,0,0,.16),0 0 0 2px var(--panel),0 0 0 4px var(--ink)}
 .seg{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:5px}
 .seg.two{grid-template-columns:repeat(2,minmax(0,1fr))}
-.seg button{min-height:38px;border-radius:10px;border:1.5px solid color-mix(in srgb,var(--mut) 55%,transparent);background:transparent;color:var(--ink);font-weight:600;font-size:13px}
+.seg button{min-height:36px;border-radius:10px;border:1.5px solid color-mix(in srgb,var(--mut) 55%,transparent);background:transparent;color:var(--ink);font-weight:600;font-size:13px}
 #stk{grid-template-columns:repeat(2,minmax(0,1fr))}#stk button{font-size:13px;padding:0 4px}
 .seg button[aria-pressed=true]{background:var(--blue);border-color:var(--blue);color:#fff}
-.go{display:block;width:100%;margin-top:16px;min-height:46px;border:0;border-radius:13px;background:var(--coral);color:#fff;font-size:17px;font-weight:900;font-style:italic;box-shadow:0 4px 0 #a8160f}
+.go{display:block;width:100%;margin-top:14px;min-height:44px;border:0;border-radius:13px;background:var(--coral);color:#fff;font-size:17px;font-weight:900;font-style:italic;box-shadow:0 4px 0 #a8160f}
 .go:active{transform:translateY(3px);box-shadow:0 2px 0 #a8160f}
 .go.alt{background:transparent;color:var(--ink);box-shadow:none;border:1.5px solid color-mix(in srgb,var(--mut) 55%,transparent);font-size:14px;min-height:42px;margin-top:8px}
-.pbs{margin-top:12px;font-size:12.5px;color:var(--mut);text-align:center}
+.pbs{margin-top:9px;font-size:12px;color:var(--mut);text-align:center}
 .how{border:1.5px solid color-mix(in srgb,var(--mut) 30%,transparent);border-radius:10px;padding:0 12px}
-.how summary{display:flex;justify-content:space-between;align-items:center;min-height:38px;font-weight:700;font-size:13px;cursor:pointer;list-style:none}
+.how summary{display:flex;justify-content:space-between;align-items:center;min-height:34px;font-weight:700;font-size:13px;cursor:pointer;list-style:none}
 .how summary::-webkit-details-marker{display:none}
 .how summary::after{content:"+";font-size:18px;color:var(--coral)}
 .how[open] summary::after{content:"–"}
@@ -105,20 +106,19 @@ button:focus-visible,input:focus-visible{outline:3px solid var(--sun);outline-of
       <div class="band"><h2>Baanracer</h2><div class="script">Allez BZK!</div></div>
       <details class="how"><summary>Hoe speel je?</summary><p id="how"></p></details>
       <div class="f">Zwemslag</div>
-      <div class="seg" id="stk" style="font-size:14px"></div>
-      <div class="f">Zwemmer</div>
-      <div class="seg two" id="swr"></div>
+      <div class="seg" id="stk"></div>
+      <div class="row2">
+        <div><div class="f">Zwemmer</div><div class="seg two" id="swr"></div></div>
+        <div><div class="f">Afstand</div><div class="seg two" id="dst"></div></div>
+      </div>
+      <div class="f">Niveau</div>
+      <div class="seg" id="lvs"></div>
       <label class="f" for="nm">Naam zwemmer</label>
       <input id="nm" maxlength="12" placeholder="Typ een naam" autocomplete="off">
       <div class="f">Kleur badmuts</div>
       <div class="sw" id="caps"></div>
-      <div class="f">Niveau</div>
-      <div class="seg" id="lvs"></div>
-      <div class="f">Afstand</div>
-      <div class="seg two" id="dst"></div>
       <button class="go" id="start">Start de race</button>
       <div class="pbs" id="pbs"></div>
-      <div class="note">Demoversie: de tijden van de tegenstanders zijn voorbeelden.</div>
     </div>
   </section>
   <section class="sheet" id="res" hidden>
@@ -149,6 +149,7 @@ button:focus-visible,input:focus-visible{outline:3px solid var(--sun);outline-of
 .turn.kick{background:var(--coral);color:#fff;box-shadow:0 5px 0 #a8160f}
 .turn.hit{transform:translateY(4px);box-shadow:0 1px 0 #a8160f}
 @keyframes pulse{to{transform:scale(1.04)}}
+@media (max-height:680px){.f{margin:7px 0 3px}.seg button{min-height:32px}.how summary{min-height:30px}.card .band{padding:8px 16px 7px;margin-bottom:8px}.card h2{font-size:22px}.go{min-height:40px;margin-top:10px}.sw button{width:30px;height:30px}.card input{padding:4px 12px}}
 </style>
 <div class="meter"><span>Snelheid</span><div class="bar"><i id="spd"></i></div><span id="rw">Klaar</span></div>
 <div class="pad" id="pad">
@@ -524,8 +525,8 @@ function menu(){
     ?'Wacht na <i>Op uw plaatsen</i> op de piep en tik dan op een knop om te duiken. Onder water tik je in een rustig ritme op <b>Dolfijnslag</b> en kom je boven vóór de 15&nbsp;m&#8209;grens. Tik <b>Links en Rechts tegelijk</b> voor elke vlinderhaal, met één <b>beenslag</b> tussen twee halen. Grote, rustige halen zijn sneller dan snelle. Tik op <b>Keren</b> als het oplicht bij de muur.'
     :'Wacht na <i>Op uw plaatsen</i> op de piep en tik dan op een knop om te duiken. Onder water tik je in een rustig ritme op <b>Dolfijnslag</b>, tik daarna op een arm om boven te komen vóór de 15&nbsp;m&#8209;grens (witte bolletjes op de lijn). Zwem met <b>Links</b> en <b>Rechts</b>, om de beurt. Licht <b>Koprol</b> op bij de muur? Tik erop om te keren.';
   $('hL').textContent=$('hR').textContent=two()?'samen':'arm';
-  const pb=d=>S.pb[S.stroke+d]?fmt(S.pb[S.stroke+d])+' s':'nog geen';
-  $('pbs').textContent=`Records ${STK[S.stroke].n.toLowerCase()}: 50 m ${pb(50)} · 100 m ${pb(100)}`;
+  const pb=d=>S.pb[S.stroke+d]?fmt(S.pb[S.stroke+d])+' s':'–';
+  $('pbs').textContent=`Records ${STK[S.stroke].n.toLowerCase()}: 50 m ${pb(50)}  ·  100 m ${pb(100)}`;
   $('res').hidden=true;$('menu').hidden=false;
 }
 function sndLabel(){const b=$('snd');b.innerHTML=S.snd?'Geluid<br>aan':'Geluid<br>uit';b.setAttribute('aria-pressed',S.snd)}
