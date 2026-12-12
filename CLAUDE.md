@@ -116,7 +116,7 @@ the middle button, `parts[]` splash particles.
 All numbers live in `step()`, `stroke()`, `kick()`, `flyPull()`, `brPull()`, `brKick()`,
 `doTurn()`, `dive()` and `newRace()`.
 
-- **Start sequence** (`newRace`): short whistle → long whistle ("Op het startblok!",
+- **Start sequence** (`newRace`): short whistle → long whistle ("Op de startblok!",
   or "In het water!" for backstroke) → "Op uw plaatsen" clip → random hold 1.0–1.8 s →
   start beep = START. Tapping before the beep shows "Wacht op de piep!".
 - **Dive / push-off** (`dive`): first tap after the beep. `v = 1.8`, +0.5 if within
@@ -227,7 +227,7 @@ stay "Op uw plaatsen…" or show a translation next to it.
 | Dolfijnslag / Beenslag | Dolphin kick / Frog kick |
 | Start de race / Nog een race / Instellingen | Start race / Race again / Change settings |
 | Snelheid; Links / Rechts; arm / samen | Speed; Left / Right; arm / together |
-| Maak je klaar… / Op het startblok! / In het water! | Get ready… / Step up! / Into the water! |
+| Maak je klaar… / Op de startblok! / In het water! | Get ready… / Step up! / Into the water! |
 | START! | GO! |
 | Wacht op de piep! | Wait for the beep! |
 | Goede start! / Afzetten! / Mooie duik! / Duik! | Great start! / Push off! / Great dive! / Dive! |

@@ -224,7 +224,7 @@ function newRace(idle){
   }
   const hold=1+Math.random()*.8,tm=-(1.9+hold),tl=tm-.7-2.8,ts=tl-.4-1.5;
   crowdStop();
-  R={ev:[{t:ts,s:'whistle_short',f:2600,x:'Maak je klaar…'},{t:tl,s:'whistle_long',f:2600,x:S.stroke==='back'?'In het water!':'Op het startblok!'},{t:tm,s:'marks',f:520,x:'Op uw plaatsen…'}],near:false,nc:3,lv:-9,ml:0,idle,t:ts-.3,pos:0,v:0,side:0,lt:0,n:0,q:0,arm:0,armT:0,kt:0,turned:-1,fin:0,place:0,ai,parts:[],cd:1,zone:false,flip:0,sx:null,sy:0,sd:1,su:10,dove:false,uw:false,uwFrom:0,kn:0,lk:0,kp:0,kpv:0,btn:'-',pend:null,fk:false,dt0:0};
+  R={ev:[{t:ts,s:'whistle_short',f:2600,x:'Maak je klaar…'},{t:tl,s:'whistle_long',f:2600,x:S.stroke==='back'?'In het water!':'Op de startblok!'},{t:tm,s:'marks',f:520,x:'Op uw plaatsen…'}],near:false,nc:3,lv:-9,ml:0,idle,t:ts-.3,pos:0,v:0,side:0,lt:0,n:0,q:0,arm:0,armT:0,kt:0,turned:-1,fin:0,place:0,ai,parts:[],cd:1,zone:false,flip:0,sx:null,sy:0,sd:1,su:10,dove:false,uw:false,uwFrom:0,kn:0,lk:0,kp:0,kpv:0,btn:'-',pend:null,fk:false,dt0:0};
   const c=$('count');c.textContent='';c.className='';
 }
 
