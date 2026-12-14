@@ -224,7 +224,7 @@ function newRace(idle){
   }
   const hold=1+Math.random()*.8,tm=-(1.9+hold),tl=tm-.7-2.8,ts=tl-.4-1.5;
   crowdStop();
-  R={ev:[{t:ts,s:'whistle_short',f:2600,x:'Maak je klaar…'},{t:tl,s:'whistle_long',f:2600,x:S.stroke==='back'?'In het water!':'Op de startblok!'},{t:tm,s:'marks',f:520,x:'Op uw plaatsen…'}],near:false,nc:3,lv:-9,ml:0,idle,t:ts-.3,pos:0,v:0,side:0,lt:0,n:0,q:0,arm:0,armT:0,kt:0,turned:-1,fin:0,place:0,ai,parts:[],cd:1,zone:false,flip:0,sx:null,sy:0,sd:1,su:10,dove:false,uw:false,uwFrom:0,kn:0,lk:0,kp:0,kpv:0,btn:'-',pend:null,fk:false,dt0:0};
+  R={ev:[{t:ts,s:'whistle_short',f:2600,x:'Maak je klaar…'},{t:tl,s:'whistle_long',f:2600,x:S.stroke==='back'?'In het water!':'Op de startblok!'},{t:tm,s:'marks',f:520,x:'Op uw plaatsen…'}],near:false,nc:3,lv:-9,ml:0,mlen:-1,idle,t:ts-.3,pos:0,v:0,side:0,lt:0,n:0,q:0,arm:0,armT:0,kt:0,turned:-1,fin:0,place:0,ai,parts:[],cd:1,zone:false,flip:0,sx:null,sy:0,sd:1,su:10,dove:false,uw:false,uwFrom:0,kn:0,lk:0,kp:0,kpv:0,btn:'-',pend:null,fk:false,dt0:0};
   const c=$('count');c.textContent='';c.className='';
 }
 
@@ -243,8 +243,9 @@ function step(dt){
   if(!R.fin){const near=R.pos>S.dist-10;if(near!==R.near){R.near=near;crowdLevel(near?.75:.4)}}
   if(alice()&&R.dove&&!R.fin){
     const pl=1+R.ai.filter(a=>a.pos>R.pos).length;
-    if(R.near&&!R.ml&&R.t-R.lv>3.8){R.ml=1;R.lv=R.t;sfx('mom_komaan',1)}
-    else if(R.t>=R.nc&&R.t-R.lv>3.8){R.nc=R.t+7+Math.random()*4;R.lv=R.t;sfx(pl>1?'grandpa_allez':'mom_komaan',1)}
+    const len=Math.floor(Math.min(R.pos,S.dist-.01)/L),momOk=R.mlen!==len;
+    if(R.near&&!R.ml&&momOk&&R.t-R.lv>3.8){R.ml=1;R.lv=R.t;R.mlen=len;sfx('mom_komaan',1)}
+    else if(R.t>=R.nc&&R.t-R.lv>3.8&&(pl>1||momOk)){R.nc=R.t+7+Math.random()*4;R.lv=R.t;if(pl>1)sfx('grandpa_allez',1);else{R.mlen=len;sfx('mom_komaan',1)}}
   }
   for(const a of R.ai){
     if(a.fin){a.v*=.96;a.arm+=dt*.2;continue}

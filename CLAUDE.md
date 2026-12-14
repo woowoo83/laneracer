@@ -279,7 +279,8 @@ MP3. Timestamps in the source video:
 **Family clips play only when the swimmer name is "Alice"** (whatever the swimmer type) (`alice()`,
 case-insensitive, trimmed). The family asked for this. Rules in `step()`:
 grandpa when she is **behind** (place > 1), mom's "Komaan" when she leads, plus once in
-the last 10 m; at least 3.8 s between clips, 7–11 s between random calls. At the finish
+the last 10 m, but mom's "Komaan" plays **at most once per 25 m length** (`R.mlen`,
+owner's request; the finish cheer `mom_finish` is separate); at least 3.8 s between clips, 7–11 s between random calls. At the finish
 Alice gets `mom_finish`; everyone else gets a crowd swell. Parts of the video not listed
 above contain family voices too: do not use them as neutral sound.
 
