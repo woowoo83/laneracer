@@ -1,5 +1,7 @@
 # Baanracer
 
+Twee zwemspellen voor de gsm: **Baanracer** (zwemrace) en **Blokkenbad** (blokjespuzzel). Bij het openen kies je het spel.
+
 Een zwemrace-spel voor de gsm, in de kleuren van de Brugse Zwemkring (BZK).
 Vier zwemslagen, echte startgeluiden en records die op het toestel bewaard worden.
 

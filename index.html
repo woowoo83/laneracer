@@ -73,6 +73,14 @@ button:focus-visible,input:focus-visible{outline:3px solid var(--sun);outline-of
 .row2{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
 .card .band h2{color:#fff;margin:0}
 .card .band .script{color:#fff;margin:0;font-size:18px}
+.toHome{background:rgba(255,255,255,.16);border:0;color:#fff;border-radius:9px;font-size:12px;font-weight:700;min-height:30px;padding:0 10px;align-self:center}
+.pick{display:flex;align-items:center;gap:14px;width:100%;text-align:left;margin-top:10px;padding:12px;border-radius:14px;border:1.5px solid color-mix(in srgb,var(--mut) 35%,transparent);background:transparent;color:var(--ink);text-decoration:none;font:inherit;cursor:pointer}
+.pick:active{transform:translateY(2px)}
+.pick b{display:block;font-size:19px;font-weight:900;font-style:italic;line-height:1.1}
+.pick small{display:block;font-size:12.5px;color:var(--mut);margin-top:2px}
+.ic{flex:none;width:58px;height:58px;border-radius:12px;box-shadow:inset 0 -4px 0 rgba(0,0,0,.18)}
+.ic.lanes{background:repeating-linear-gradient(90deg,#3cc6ee 0 12px,#e1251b 12px 14px,#3cc6ee 14px 26px,#ffc928 26px 28px)}
+.ic.tiles{background:conic-gradient(#2347c0 25%,#3cc6ee 0 50%,#e1251b 0 75%,#ffc928 0) 0 0/29px 29px}
 .card p{margin:0 0 8px;color:var(--mut);font-size:13.5px;line-height:1.5}
 .f{display:block;font-weight:700;font-size:12.5px;margin:9px 0 4px}
 .card input{width:100%;font:inherit;font-size:16px;padding:6px 12px;border-radius:10px;border:1.5px solid var(--mut);background:transparent;color:var(--ink)}
@@ -101,9 +109,16 @@ button:focus-visible,input:focus-visible{outline:3px solid var(--sun);outline-of
   <canvas id="pool" aria-label="Zwembad van bovenaf met zes banen"></canvas>
   <div id="count" aria-live="polite"></div>
   <div id="toast" aria-live="polite"></div>
-  <section class="sheet" id="menu">
+  <section class="sheet" id="home">
     <div class="card">
-      <div class="band"><h2>Baanracer</h2><div class="script">Allez BZK!</div></div>
+      <div class="band"><h2>Kies je spel</h2><div class="script">Allez BZK!</div></div>
+      <button class="pick" id="pRace"><span class="ic lanes"></span><span><b>Baanracer</b><small>Zwem een race in vijf zwemslagen</small></span></button>
+      <a class="pick" href="blok.html"><span class="ic tiles"></span><span><b>Blokkenbad</b><small>Blokjespuzzel op de bodem van het zwembad</small></span></a>
+    </div>
+  </section>
+  <section class="sheet" id="menu" hidden>
+    <div class="card">
+      <div class="band"><h2>Baanracer</h2><button class="toHome" id="toHome">‹ Spellen</button></div>
       <details class="how"><summary>Hoe speel je?</summary><p id="how"></p></details>
       <div class="f">Zwemslag</div>
       <div class="seg" id="stk"></div>
@@ -557,6 +572,8 @@ $('nm').addEventListener('input',e=>{S.name=e.target.value.trim().slice(0,12);sa
 $('start').addEventListener('click',go);
 $('again').addEventListener('click',go);
 $('back').addEventListener('click',()=>{crowdStop();menu();newRace(true)});
+$('pRace').addEventListener('click',()=>{audio();$('home').hidden=true;menu()});
+$('toHome').addEventListener('click',()=>{$('menu').hidden=true;$('home').hidden=false});
 $('snd').addEventListener('click',()=>{S.snd=!S.snd;save();sndLabel();if(S.snd){audio();if(R&&!R.idle&&R.t>=0&&!R.fin)crowdStart()}else crowdStop(.1)});
 $('bL').addEventListener('pointerdown',e=>{e.preventDefault();stroke(1)});
 $('bR').addEventListener('pointerdown',e=>{e.preventDefault();stroke(2)});
@@ -565,13 +582,13 @@ $('pad').addEventListener('contextmenu',e=>e.preventDefault());
 document.addEventListener('keydown',e=>{
   if(e.target.tagName==='INPUT'){if(e.key==='Enter')go();return}
   if(e.repeat)return;
-  if(!$('menu').hidden||!$('res').hidden)return;
+  if(!$('menu').hidden||!$('res').hidden||!$('home').hidden)return;
   if(e.key==='ArrowLeft'||e.key==='a'){e.preventDefault();stroke(1)}
   else if(e.key==='ArrowRight'||e.key==='d'){e.preventDefault();stroke(2)}
   else if(e.key==='ArrowUp'||e.key==='ArrowDown'||e.key===' '){e.preventDefault();kick()}
 });
 
-sndLabel();menu();newRace(true);requestAnimationFrame(frame);
+sndLabel();menu();$('menu').hidden=true;$('home').hidden=false;newRace(true);requestAnimationFrame(frame);
 if('serviceWorker' in navigator&&location.protocol==='https:')navigator.serviceWorker.register('sw.js').catch(()=>{});
 }
 </script>

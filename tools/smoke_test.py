@@ -33,6 +33,7 @@ def wait_for_start(pg):
 def race(pg, stroke):
     pg.goto(URL)
     pg.wait_for_timeout(300)
+    pg.click("#pRace")                  # opening screen -> Baanracer menu
     pg.click(f"#stk button[data-s={stroke}]")
     if stroke == "im":
         assert pg.is_disabled('#dst button[data-d="50"]'), "medley must disable 50 m"
@@ -60,6 +61,26 @@ def race(pg, stroke):
     return pg.inner_text("#tm"), pg.inner_text("#pl"), pg.inner_text("#rw")
 
 
+def blok(pg):
+    """Blokkenbad: drag a few pieces from the tray onto the board."""
+    base = URL.rsplit("/", 1)[0]
+    pg.goto(base + "/blok.html")
+    pg.evaluate("localStorage.removeItem('blokkenbad.v1')")
+    pg.reload()
+    pg.wait_for_timeout(400)
+    box = pg.locator("#cv").bounding_box()
+    for i in range(9):
+        slot = i % 3
+        pg.mouse.move(box["x"] + box["width"] * (slot + .5) / 3, box["y"] + box["height"] * .85)
+        pg.mouse.down()
+        pg.mouse.move(box["x"] + box["width"] * (.2 + .3 * (i % 3)),
+                      box["y"] + box["height"] * (.3 + .15 * (i // 3)), steps=5)
+        pg.mouse.up()
+        pg.wait_for_timeout(80)
+    pg.screenshot(path="/tmp/baanracer-blok.png")
+    return pg.inner_text("#sc"), pg.inner_text("#bs")
+
+
 def main():
     with sync_playwright() as p:
         b = p.chromium.launch()
@@ -68,6 +89,7 @@ def main():
         pg.on("pageerror", lambda e: errors.append(str(e)))
         for stroke in ("free", "fly", "breast", "back", "im"):
             print(stroke, *race(pg, stroke))
+        print("blok", *blok(pg))
         b.close()
     if errors:
         print("JS errors:", *errors, sep="\n  ")

@@ -1,0 +1,291 @@
+<!DOCTYPE html>
+<html lang="nl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<title>Blokkenbad</title>
+<meta name="claude:search" content="Blokkenbad, a Dutch-language block puzzle for phones in Brugse Zwemkring (BZK) club colors. Drag three pieces onto an 8x8 grid of pool-floor tiles; full rows and columns clear with a splash, combos score extra, and the game ends when nothing fits. Similar to Block Blast style puzzles, with a swimming-pool theme and glossy swim-cap colored blocks.">
+<link rel="manifest" href="manifest.webmanifest">
+<meta name="theme-color" content="#121a3d">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+<link rel="icon" type="image/png" href="icons/favicon.png">
+<style>
+@font-face{font-family:Montserrat;font-style:normal;font-weight:500;font-display:swap;src:url(fonts/montserrat-latin-500-normal.woff2) format('woff2')}
+@font-face{font-family:Montserrat;font-style:normal;font-weight:600;font-display:swap;src:url(fonts/montserrat-latin-600-normal.woff2) format('woff2')}
+@font-face{font-family:Montserrat;font-style:normal;font-weight:700;font-display:swap;src:url(fonts/montserrat-latin-700-normal.woff2) format('woff2')}
+@font-face{font-family:Montserrat;font-style:normal;font-weight:800;font-display:swap;src:url(fonts/montserrat-latin-800-normal.woff2) format('woff2')}
+@font-face{font-family:Montserrat;font-style:italic;font-weight:800;font-display:swap;src:url(fonts/montserrat-latin-800-italic.woff2) format('woff2')}
+@font-face{font-family:Montserrat;font-style:italic;font-weight:900;font-display:swap;src:url(fonts/montserrat-latin-900-italic.woff2) format('woff2')}
+@font-face{font-family:'Kaushan Script';font-style:normal;font-weight:400;font-display:swap;src:url(fonts/kaushan-script-latin-400-normal.woff2) format('woff2')}
+</style>
+</head>
+<body>
+<style>
+/* VOICE: playful club puzzle, calm pool light
+   IDEA: a block puzzle laid out on pool-floor tiles; blocks are glossy swim-cap tiles
+   PICTURE: 8x8 tiled pool floor with caustic light, three pieces waiting on the deck
+   COLOUR and TYPE: BZK navy, cap blue, club red + cap colours; Montserrat heavy italic, Kaushan Script cheers
+   LAYOUT: header, square board, tray of three pieces; everything on one phone screen */
+:root{--navy:#121a3d;--blue:#2347c0;--red:#e1251b;--panel:#fff;--ink:#121a3d;--mut:#4a5a86}
+*{box-sizing:border-box;min-width:0}
+html,body{height:100%}
+body{margin:0;background:var(--navy);color:#fff;font:500 15px/1.45 Montserrat,"Trebuchet MS",system-ui,sans-serif;overflow:hidden;overscroll-behavior:none;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;-webkit-tap-highlight-color:transparent}
+button{font:inherit;cursor:pointer;touch-action:manipulation}
+button:focus-visible{outline:3px solid #ffd23f;outline-offset:2px}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+#app{height:100dvh;max-width:560px;margin:0 auto;display:flex;flex-direction:column}
+.board{display:flex;align-items:center;gap:10px;padding:calc(7px + env(safe-area-inset-top)) calc(14px + env(safe-area-inset-right)) 7px calc(14px + env(safe-area-inset-left));border-bottom:1px solid rgba(255,255,255,.08)}
+.home{background:rgba(255,255,255,.1);border:0;color:#fff;border-radius:10px;font-size:12px;font-weight:700;padding:0 10px;min-height:34px;text-decoration:none;display:inline-flex;align-items:center}
+.board h1{font-size:16px;margin:0;font-weight:900;font-style:italic;flex:1;line-height:1.05}
+.club{display:block;width:max-content;background:var(--red);color:#fff;font-size:11px;font-weight:800;border-radius:4px;padding:1px 6px;margin-bottom:3px}
+.stat{text-align:center;line-height:1.1;min-width:3.4em}
+.stat b{display:block;font-size:17px;font-weight:900;font-style:italic;font-variant-numeric:tabular-nums}
+.stat small{font-size:11px;opacity:.7}
+.snd{background:none;border:0;color:#fff;opacity:.75;font-size:11px;line-height:1.2;min-height:34px;padding:0 2px}
+</style>
+<div id="app">
+<header class="board">
+  <a class="home" href="./" aria-label="Terug naar de spellen">‹ Spellen</a>
+  <h1><span class="club">BZK</span>Blokkenbad</h1>
+  <div class="stat"><b id="sc">0</b><small>punten</small></div>
+  <div class="stat"><b id="bs">0</b><small>record</small></div>
+  <button class="snd" id="snd">Geluid<br>aan</button>
+</header>
+
+<style>
+#stage{position:relative;flex:1;min-height:0}
+#cv{position:absolute;inset:0;width:100%;height:100%;display:block;touch-action:none}
+#pop{position:absolute;left:50%;top:30%;transform:translate(-50%,-50%) scale(.8);font-family:"Kaushan Script",cursive;font-size:30px;color:#fff;text-shadow:0 3px 0 rgba(18,26,61,.55);opacity:0;transition:.2s;pointer-events:none;white-space:nowrap}
+#pop.on{opacity:1;transform:translate(-50%,-50%) scale(1)}
+.sheet{position:fixed;inset:0;z-index:5;display:grid;place-items:center;padding:14px;background:rgba(6,25,42,.6)}
+.sheet[hidden]{display:none}
+.card{width:100%;max-width:360px;background:var(--panel);color:var(--ink);border-radius:20px;padding:14px 16px 16px;box-shadow:0 18px 40px rgba(0,0,0,.3);text-align:center}
+.band{margin:-14px -16px 12px;padding:11px 16px 9px;background:var(--blue);color:#fff;border-radius:20px 20px 0 0;border-bottom:4px solid var(--red)}
+.band h2{margin:0;font-size:24px;font-weight:900;font-style:italic;line-height:1.1}
+.script{font-family:"Kaushan Script",cursive;font-size:18px}
+.big{font-size:40px;font-weight:900;font-style:italic;color:var(--red);line-height:1.1;margin:4px 0 2px;font-variant-numeric:tabular-nums}
+.card p{margin:0 0 6px;color:var(--mut);font-size:13.5px}
+.go{display:block;width:100%;margin-top:14px;min-height:44px;border:0;border-radius:13px;background:var(--red);color:#fff;font-size:17px;font-weight:900;font-style:italic;box-shadow:0 4px 0 #a8160f;text-decoration:none;line-height:44px}
+.go.alt{background:transparent;color:var(--ink);box-shadow:none;border:1.5px solid rgba(74,90,134,.5);font-size:14px;min-height:42px;line-height:40px;margin-top:8px}
+</style>
+<main id="stage">
+  <canvas id="cv" aria-label="Spelbord van 8 bij 8 zwembadtegels met drie blokjes eronder"></canvas>
+  <div id="pop" aria-live="polite"></div>
+  <section class="sheet" id="over" hidden>
+    <div class="card">
+      <div class="band"><h2>Geen plaats meer!</h2><div class="script">Goed gezwommen!</div></div>
+      <div class="big" id="oS">0</div>
+      <p id="oM"></p>
+      <button class="go" id="again">Nog een keer</button>
+      <a class="go alt" href="./">Naar de spellen</a>
+    </div>
+  </section>
+</main>
+</div>
+
+<script>
+{
+const $=id=>document.getElementById(id);
+const cv=$('cv'),cx=cv.getContext('2d'),stage=$('stage');
+const G=8;
+const COL=['#2347c0','#e1251b','#ffc928','#22c36b','#ff5c9a','#ff8a1f','#19b5c9'];
+// Player name comes from Baanracer's settings, so records follow the same player.
+let name='';
+try{const s=JSON.parse(localStorage.getItem('laneRacer.v1')||'null');if(s&&typeof s.name==='string')name=s.name.trim().slice(0,12)}catch(e){}
+const pk=name.toLowerCase()||'_';
+let B={best:{},snd:true,game:null};
+try{const s=JSON.parse(localStorage.getItem('blokkenbad.v1')||'null');if(s&&typeof s==='object')Object.assign(B,s)}catch(e){}
+if(!B.best||typeof B.best!=='object')B.best={};
+const save=()=>{try{localStorage.setItem('blokkenbad.v1',JSON.stringify(B))}catch(e){}};
+
+// ---- pieces ----
+const norm=c=>{const r0=Math.min(...c.map(p=>p[0])),c0=Math.min(...c.map(p=>p[1]));return c.map(([r,q])=>[r-r0,q-c0]).sort((a,b)=>a[0]-b[0]||a[1]-b[1])};
+const rot=c=>norm(c.map(([r,q])=>[q,-r]));
+const key=c=>c.map(p=>p.join(',')).join(';');
+const BASE=[ // [cells, weight]
+  [[[0,0]],3],[[[0,0],[0,1]],4],[[[0,0],[0,1],[0,2]],4],[[[0,0],[0,1],[0,2],[0,3]],3],[[[0,0],[0,1],[0,2],[0,3],[0,4]],2],
+  [[[0,0],[0,1],[1,0],[1,1]],4],[[[0,0],[0,1],[0,2],[1,0],[1,1],[1,2],[2,0],[2,1],[2,2]],1.5],[[[0,0],[0,1],[0,2],[1,0],[1,1],[1,2]],2],
+  [[[0,0],[1,0],[1,1]],4],[[[0,0],[1,0],[2,0],[2,1]],2.5],[[[0,1],[1,1],[2,1],[2,0]],2.5],[[[0,0],[0,1],[0,2],[1,1]],2.5],
+  [[[0,1],[0,2],[1,0],[1,1]],2],[[[0,0],[0,1],[1,1],[1,2]],2],[[[0,0],[1,0],[2,0],[2,1],[2,2]],1.5]];
+const SHAPES=[];
+for(const [c,w] of BASE){const seen=new Set();let s=norm(c);for(let i=0;i<4;i++){const k=key(s);if(!seen.has(k)){seen.add(k);SHAPES.push({c:s,w:w/1})}s=rot(s)}}
+const TOTW=SHAPES.reduce((a,s)=>a+s.w,0);
+function randPiece(){let r=Math.random()*TOTW;for(const s of SHAPES){if((r-=s.w)<=0)return{c:s.c,k:Math.floor(Math.random()*COL.length)}}return{c:SHAPES[0].c,k:0}}
+
+// ---- state ----
+let grid,tray,score,combo,over=false;
+function fits(g,c,r0,c0){for(const [r,q] of c){const R=r0+r,C=c0+q;if(R<0||C<0||R>=G||C>=G||g[R][C]>=0)return false}return true}
+function anyFit(g,p){for(let r=0;r<G;r++)for(let q=0;q<G;q++)if(fits(g,p.c,r,q))return true;return false}
+function newTray(){
+  let t=[randPiece(),randPiece(),randPiece()];
+  for(let i=0;i<30&&!t.some(p=>anyFit(grid,p));i++)t[i%3]=randPiece();
+  return t;
+}
+function fresh(){grid=Array.from({length:G},()=>Array(G).fill(-1));score=0;combo=0;over=false;tray=newTray();store();hud()}
+function store(){B.game=over?null:{grid,tray,score,combo};save()}
+function load(){
+  const g=B.game;
+  if(g&&Array.isArray(g.grid)&&g.grid.length===G&&Array.isArray(g.tray)&&g.tray.length===3){
+    grid=g.grid.map(r=>r.map(v=>Number.isInteger(v)&&v>=-1&&v<COL.length?v:-1));
+    tray=g.tray.map(p=>p&&Array.isArray(p.c)?{c:p.c.map(([a,b])=>[a|0,b|0]),k:(p.k|0)%COL.length}:null);
+    score=Math.max(0,g.score|0);combo=Math.max(0,g.combo|0);
+    if(!tray.some(Boolean))tray=newTray();
+    hud();checkOver();
+  }else fresh();
+}
+const best=()=>B.best[pk]|0;
+
+// ---- audio (same clips as Baanracer) ----
+let ac=null;const raw={},buf={};
+for(const n of['dive','claps','whistle_short','mom_komaan'])fetch('snd/'+n+'.mp3').then(r=>r.ok?r.arrayBuffer():null).then(b=>{if(b){raw[n]=b;dec(n)}}).catch(()=>{});
+function dec(n){if(!ac||!raw[n]||buf[n])return;const b=raw[n];raw[n]=null;try{ac.decodeAudioData(b,d=>{buf[n]=d},()=>{})}catch(e){}}
+function audio(){try{ac=ac||new(window.AudioContext||window.webkitAudioContext)();if(ac.state==='suspended')ac.resume();for(const n in raw)dec(n)}catch(e){}}
+function sfx(n,v=1){if(!B.snd||!ac||!buf[n])return false;try{const s=ac.createBufferSource(),g=ac.createGain();s.buffer=buf[n];g.gain.value=v;s.connect(g).connect(ac.destination);s.start();return true}catch(e){return false}}
+function pop(f=520){if(!B.snd||!ac)return;try{const o=ac.createOscillator(),g=ac.createGain(),t=ac.currentTime;o.type='sine';o.frequency.setValueAtTime(f,t);o.frequency.exponentialRampToValueAtTime(f*1.8,t+.08);g.gain.setValueAtTime(.12,t);g.gain.exponentialRampToValueAtTime(.001,t+.14);o.connect(g).connect(ac.destination);o.start(t);o.stop(t+.15)}catch(e){}}
+let lastMom=-99;
+const isAlice=()=>pk==='alice';
+
+// ---- layout ----
+let W=0,H=0,dpr=1,L={};
+function layout(){
+  const pad=14,trayH=Math.max(120,Math.min(190,H*.27));
+  const size=Math.max(160,Math.min(W-2*pad,H-trayH-26));
+  const cell=size/G;
+  const th=Math.min(trayH,H-size-26),gy=Math.max(12,(H-size-8-th)/2);
+  L={cell,gx:(W-size)/2,gy,size,ty:gy+size+8,th};
+}
+new ResizeObserver(()=>{dpr=Math.min(2,window.devicePixelRatio||1);W=stage.clientWidth;H=stage.clientHeight;cv.width=Math.round(W*dpr);cv.height=Math.round(H*dpr);cx.setTransform(dpr,0,0,dpr,0,0);layout()}).observe(stage);
+function slot(i){const w=W/3;return{x:i*w,y:L.ty,w,h:L.th}}
+const traySize=p=>{const rows=Math.max(...p.c.map(a=>a[0]))+1,cols=Math.max(...p.c.map(a=>a[1]))+1;return Math.min(L.cell*.7,(W/3-16)/Math.max(cols,3),(L.th-20)/Math.max(rows,3))};
+
+// ---- input ----
+let drag=null;
+const LIFT=()=>L.cell*1.7;
+function pt(e){const r=cv.getBoundingClientRect();return{x:e.clientX-r.left,y:e.clientY-r.top}}
+function target(d){
+  const p=tray[d.i];if(!p)return null;
+  const rows=Math.max(...p.c.map(a=>a[0]))+1,cols=Math.max(...p.c.map(a=>a[1]))+1;
+  const px=d.x-cols*L.cell/2,py=d.y-LIFT()-rows*L.cell/2;
+  const r0=Math.round((py-L.gy)/L.cell),c0=Math.round((px-L.gx)/L.cell);
+  return{r0,c0,ok:fits(grid,p.c,r0,c0),px,py};
+}
+cv.addEventListener('pointerdown',e=>{
+  audio();if(over)return;
+  const {x,y}=pt(e);
+  for(let i=0;i<3;i++){const s=slot(i);if(tray[i]&&x>=s.x&&x<s.x+s.w&&y>=s.y-10&&y<s.y+s.h){drag={i,x,y,id:e.pointerId};cv.setPointerCapture(e.pointerId);pop(420);break}}
+});
+cv.addEventListener('pointermove',e=>{if(!drag||e.pointerId!==drag.id)return;const p=pt(e);drag.x=p.x;drag.y=p.y});
+const endDrag=e=>{
+  if(!drag||e.pointerId!==drag.id)return;
+  const t=target(drag);
+  if(t&&t.ok)place(drag.i,t.r0,t.c0);
+  drag=null;
+};
+cv.addEventListener('pointerup',endDrag);cv.addEventListener('pointercancel',e=>{if(drag&&e.pointerId===drag.id)drag=null});
+
+// ---- rules ----
+const fx=[];let shake=0;
+function fullLines(g){const rows=[],cols=[];for(let i=0;i<G;i++){if(g[i].every(v=>v>=0))rows.push(i);if(g.every(r=>r[i]>=0))cols.push(i)}return{rows,cols}}
+function place(i,r0,c0){
+  const p=tray[i];
+  for(const [r,q] of p.c)grid[r0+r][c0+q]=p.k;
+  tray[i]=null;score+=p.c.length;
+  const {rows,cols}=fullLines(grid),n=rows.length+cols.length;
+  if(n){
+    combo++;
+    const gain=10*n*n*(1+(combo-1)*.5)|0;score+=gain;
+    const hit=new Set();rows.forEach(r=>{for(let q=0;q<G;q++)hit.add(r*G+q)});cols.forEach(q=>{for(let r=0;r<G;r++)hit.add(r*G+q)});
+    for(const h of hit){const r=h/G|0,q=h%G;fx.push({r,q,k:grid[r][q],t:0});grid[r][q]=-1}
+    for(let b=0;b<14*n;b++)bubbles.push({x:L.gx+Math.random()*L.size,y:L.gy+L.size*(.2+Math.random()*.8),r:2+Math.random()*5,v:40+Math.random()*80,life:1});
+    shake=n>1?.25:.12;
+    say((n===1?'Plons!':n===2?'Dubbele golf!':'Mega golf!')+(combo>1?'  Combo x'+combo:''),'+'+gain);
+    sfx('dive',.7)||pop(300);
+    if(n>=3||combo>=3)setTimeout(()=>sfx('claps',.8),350);
+    if(isAlice()&&n>=2&&performance.now()/1000-lastMom>25){lastMom=performance.now()/1000;setTimeout(()=>sfx('mom_komaan',1),500)}
+  }else{combo=0;pop(560)}
+  if(!tray.some(Boolean))tray=newTray();
+  if(score>best()){B.best[pk]=score}
+  hud();checkOver();store();
+}
+function checkOver(){
+  if(tray.some(p=>p&&anyFit(grid,p)))return;
+  over=true;store();
+  const b=best(),rec=score>0&&score>=b;
+  $('oS').textContent=score+' punten';
+  $('oM').textContent=rec?`Nieuw record${name?', '+name:''}!`:`Record${name?' van '+name:''}: ${b} punten`;
+  sfx('whistle_short',.6);
+  setTimeout(()=>{$('over').hidden=false;$('again').focus({preventScroll:true})},700);
+}
+let popT=0;
+function say(a,b){const e=$('pop');e.textContent=a+'  '+b;e.classList.add('on');clearTimeout(popT);popT=setTimeout(()=>e.classList.remove('on'),900)}
+function hud(){$('sc').textContent=score;$('bs').textContent=Math.max(best(),score)}
+function sndLabel(){$('snd').innerHTML=B.snd?'Geluid<br>aan':'Geluid<br>uit'}
+$('snd').addEventListener('click',()=>{B.snd=!B.snd;save();sndLabel();if(B.snd)audio()});
+$('again').addEventListener('click',()=>{$('over').hidden=true;audio();fresh()});
+
+// ---- drawing ----
+const bubbles=[];
+function rr(x,y,w,h,r){cx.beginPath();if(cx.roundRect)cx.roundRect(x,y,w,h,r);else cx.rect(x,y,w,h)}
+function shade(h,a){const n=parseInt(h.slice(1),16);let r=n>>16,g=n>>8&255,b=n&255;r=Math.max(0,Math.min(255,r+a));g=Math.max(0,Math.min(255,g+a));b=Math.max(0,Math.min(255,b+a));return`rgb(${r},${g},${b})`}
+function tile(x,y,s,k,alpha=1){
+  const c=COL[k],m=s*.06;
+  cx.globalAlpha=alpha;
+  cx.fillStyle=shade(c,-45);rr(x+m,y+m+s*.05,s-2*m,s-2*m,s*.2);cx.fill();
+  cx.fillStyle=c;rr(x+m,y+m,s-2*m,s-2*m-s*.04,s*.2);cx.fill();
+  cx.fillStyle='rgba(255,255,255,.38)';cx.beginPath();cx.ellipse(x+s*.42,y+s*.3,s*.26,s*.12,-.3,0,7);cx.fill();
+  cx.fillStyle='rgba(255,255,255,.55)';cx.beginPath();cx.arc(x+s*.72,y+s*.26,s*.05,0,7);cx.fill();
+  cx.globalAlpha=1;
+}
+function piece(p,x,y,s,alpha=1){for(const [r,q] of p.c)tile(x+q*s,y+r*s,s,p.k,alpha)}
+function draw(dt){
+  if(!W)return;
+  const t=performance.now()/1000;
+  cx.fillStyle='#121a3d';cx.fillRect(0,0,W,H);
+  const sx=shake>0?(Math.random()-.5)*8*shake:0,sy=shake>0?(Math.random()-.5)*8*shake:0;shake=Math.max(0,shake-dt);
+  cx.save();cx.translate(sx,sy);
+  const {gx,gy,size,cell}=L;
+  // pool rim and floor
+  cx.fillStyle='#0b1230';rr(gx-6,gy-6,size+12,size+12,14);cx.fill();
+  const wg=cx.createLinearGradient(0,gy,0,gy+size);wg.addColorStop(0,'#49d1f2');wg.addColorStop(1,'#1d9fd6');
+  cx.fillStyle=wg;rr(gx,gy,size,size,9);cx.fill();
+  cx.save();rr(gx,gy,size,size,9);cx.clip();
+  for(let r=0;r<G;r++)for(let q=0;q<G;q++){cx.fillStyle=(r+q)%2?'rgba(255,255,255,.07)':'rgba(255,255,255,.02)';cx.fillRect(gx+q*cell+1,gy+r*cell+1,cell-2,cell-2)}
+  cx.strokeStyle='rgba(8,40,80,.18)';cx.lineWidth=1;cx.beginPath();
+  for(let i=1;i<G;i++){cx.moveTo(gx+i*cell,gy);cx.lineTo(gx+i*cell,gy+size);cx.moveTo(gx,gy+i*cell);cx.lineTo(gx+size,gy+i*cell)}cx.stroke();
+  cx.strokeStyle='rgba(255,255,255,.12)';cx.lineWidth=2;
+  for(let i=0;i<9;i++){const yb=gy+(i+.5)*size/9;cx.beginPath();for(let x=0;x<=size+10;x+=10){const y=yb+Math.sin(x*.05+t*1.2+i*1.7)*4+Math.sin(x*.12-t*.8+i)*2;x?cx.lineTo(gx+x,y):cx.moveTo(gx,y)}cx.stroke()}
+  cx.restore();
+  // preview
+  let tg=null;
+  if(drag){tg=target(drag);if(tg&&tg.ok){
+    const p=tray[drag.i],g2=grid.map(r=>r.slice());for(const [r,q] of p.c)g2[tg.r0+r][tg.c0+q]=p.k;
+    const {rows,cols}=fullLines(g2);
+    cx.fillStyle='rgba(255,255,255,.22)';rows.forEach(r=>cx.fillRect(gx,gy+r*cell,size,cell));cols.forEach(q=>cx.fillRect(gx+q*cell,gy,cell,size));
+    piece(p,gx+tg.c0*cell,gy+tg.r0*cell,cell,.35);
+  }}
+  // placed tiles
+  for(let r=0;r<G;r++)for(let q=0;q<G;q++)if(grid[r][q]>=0)tile(gx+q*cell,gy+r*cell,cell,grid[r][q]);
+  // clearing effect
+  for(let i=fx.length-1;i>=0;i--){const f=fx[i];f.t+=dt*2.6;if(f.t>=1){fx.splice(i,1);continue}
+    const s=cell*(1-f.t*.7),o=(cell-s)/2;tile(gx+f.q*cell+o,gy+f.r*cell+o,s,f.k,1-f.t);
+    cx.fillStyle=`rgba(255,255,255,${(.6*(1-f.t)).toFixed(3)})`;rr(gx+f.q*cell+2,gy+f.r*cell+2,cell-4,cell-4,cell*.2);cx.fill()}
+  for(let i=bubbles.length-1;i>=0;i--){const b=bubbles[i];b.y-=b.v*dt;b.life-=dt*.9;if(b.life<=0){bubbles.splice(i,1);continue}
+    cx.strokeStyle=`rgba(255,255,255,${(.8*b.life).toFixed(3)})`;cx.lineWidth=1.5;cx.beginPath();cx.arc(b.x,b.y,b.r,0,7);cx.stroke()}
+  cx.restore();
+  // tray (pool deck)
+  cx.fillStyle='rgba(255,255,255,.04)';rr(8,L.ty,W-16,L.th,16);cx.fill();
+  for(let i=0;i<3;i++){const p=tray[i];if(!p||(drag&&drag.i===i))continue;const s=slot(i),ts=traySize(p);
+    const rows=Math.max(...p.c.map(a=>a[0]))+1,cols=Math.max(...p.c.map(a=>a[1]))+1;
+    const fitsSomewhere=anyFit(grid,p);
+    piece(p,s.x+(s.w-cols*ts)/2,s.y+(s.h-rows*ts)/2,ts,fitsSomewhere?1:.35)}
+  if(drag&&tg){const p=tray[drag.i];piece(p,tg.px,tg.py,cell,.95)}
+}
+let lastTs=0;
+function frame(ts){const dt=Math.min(.05,lastTs?(ts-lastTs)/1000:0);lastTs=ts;draw(dt);requestAnimationFrame(frame)}
+sndLabel();load();requestAnimationFrame(frame);
+}
+</script>
+</body>
+</html>
