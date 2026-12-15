@@ -81,6 +81,21 @@ def blok(pg):
     return pg.inner_text("#sc"), pg.inner_text("#bs")
 
 
+def duik(pg):
+    """Duikbrevet: start level 1 and hold a finger deep in the pool for a while."""
+    base = URL.rsplit("/", 1)[0]
+    pg.goto(base + "/duik.html")
+    pg.wait_for_timeout(300)
+    pg.click("#goBtn")
+    box = pg.locator("#cv").bounding_box()
+    pg.mouse.move(box["x"] + box["width"] * .3, box["y"] + box["height"] * .9)
+    pg.mouse.down()
+    pg.wait_for_timeout(2500)
+    pg.mouse.up()
+    pg.screenshot(path="/tmp/baanracer-duik.png")
+    return pg.inner_text("#cnt"), pg.inner_text("#lvT")
+
+
 def main():
     with sync_playwright() as p:
         b = p.chromium.launch()
@@ -90,6 +105,7 @@ def main():
         for stroke in ("free", "fly", "breast", "back", "im"):
             print(stroke, *race(pg, stroke))
         print("blok", *blok(pg))
+        print("duik", *duik(pg))
         b.close()
     if errors:
         print("JS errors:", *errors, sep="\n  ")

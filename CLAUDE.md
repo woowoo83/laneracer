@@ -25,6 +25,7 @@ The owner's stated plans: **add a language setting** (Dutch/English, maybe more)
 ```
 index.html               Opening screen (game choice) + Baanracer: markup, styles, script
 blok.html                Blokkenbad, the second game: block puzzle with a pool theme
+duik.html                Duikbrevet, the third game: diving for rings and bricks
 manifest.webmanifest     PWA manifest (name, icons, fullscreen, portrait, navy theme)
 sw.js                    Service worker: page network-first (no-cache revalidation),
                          other files cache-first; cache name 'baanracer-vN'
@@ -47,7 +48,7 @@ tools/smoke_test.py      Headless browser smoke test (Playwright)
 3. **Never break saved data.** `localStorage` key is `laneRacer.v1`. Keep the key and
    field names; if a shape changes, migrate on load (see the existing migration of old
    `pb['50']` keys to `pb['free50']`, and the `S.bzk` one-time cap reset).
-4. **Each game is one self-contained HTML file** (`index.html`, `blok.html`) with no
+4. **Each game is one self-contained HTML file** (`index.html`, `blok.html`, `duik.html`) with no
    build step and no external network requests (fonts are local on purpose, so it works
    at the pool offline). They share `snd/`, `fonts/`, `icons/` and the manifest.
 5. **Check syntax before committing**:
@@ -61,11 +62,11 @@ tools/smoke_test.py      Headless browser smoke test (Playwright)
 
 ## Opening screen and games
 
-`index.html` opens on `#home` ("Kies je spel"), a sheet with two cards:
-**Baanracer** (`#pRace` → hides `#home`, shows the Baanracer `#menu`) and
-**Blokkenbad** (a link to `blok.html`). The Baanracer menu band has a `‹ Spellen`
-button (`#toHome`) back to the opening screen; `blok.html` has a `‹ Spellen` link to
-`./`. The page always starts on `#home`. To add a third game: new self-contained HTML
+`index.html` opens on `#home` ("Kies je spel"), a sheet with three cards:
+**Baanracer** (`#pRace` → hides `#home`, shows the Baanracer `#menu`),
+**Blokkenbad** (a link to `blok.html`) and **Duikbrevet** (a link to `duik.html`). The Baanracer menu band has a `‹ Spellen`
+button (`#toHome`) back to the opening screen; `blok.html` and `duik.html` have a `‹ Spellen`
+link to `./`. The page always starts on `#home`. To add a third game: new self-contained HTML
 file, a `.pick` card in `#home` (icon `.ic` drawn with CSS gradients, no images), add
 the file to `FILES` in `sw.js`, bump the cache, extend `tools/smoke_test.py`.
 
@@ -100,6 +101,38 @@ UI). 8×8 grid drawn as a tiled pool floor with caustic light; blocks are glossy
   `Naar de spellen`, `Nieuw record, {name}!`, `Record van {name}: {n} punten`, the toast
   words above, and on the opening screen `Kies je spel`, `Zwem een race in vijf
   zwemslagen`, `Blokjespuzzel op de bodem van het zwembad`.
+
+## Duikbrevet (duik.html)
+
+Side view of a deep pool. The player **holds a finger on the screen and the diver swims
+towards it** (`SPEED` 2.1 m/s); without a finger the diver floats up (`RISE` 0.45 m/s).
+World units are metres; `ppm = canvas height / 5.5`, the camera (`camY`) follows the
+diver vertically.
+
+- **Goal per level:** collect every ring and brick (`G.items`, most on the floor, every
+  third one floating mid-depth in deeper pools), then surface. Surfacing with
+  everything = level done → brevet badge (`BREVET`: Zeepaardje, Kikker, Pinguïn,
+  Zeehond, Otter, Dolfijn, Orka, Haai, Walvis, Duikkampioen).
+- **Breath:** `G.air` 0–100. Under water (`y > 0.35 m`) it drains `6.5 + 0.7·depth` per
+  second; at the surface it refills 45/s. Below 25 a warning beep; at 0 → "Adem op!".
+- **Jellyfish:** `G.jel`, drifting sideways and bobbing; a touch costs 18 breath, knocks
+  the diver back and gives 1.2 s of protection.
+- **Levels:** depth `min(3+n, 13)` m, items `min(3+n, 12)`, jellyfish `min(n−1, 7)`.
+  The start sheet lets the player pick any unlocked level (`− / +`).
+- **Score:** +10 per item, level bonus `50 + remaining breath`. A run's score adds up
+  over consecutive levels; failing ends the run.
+- **Storage:** `localStorage['duikbrevet.v1'] = {snd, lvl:{[player]:highestUnlocked},
+  best:{[player]:score}}`. Name, cap colour and swimmer type (girl/boy) are read from
+  Baanracer's `laneRacer.v1`, so the diver wears the player's own cap.
+- **Sounds:** `dive.mp3` when going under, `claps.mp3` + (Alice only) `mom_komaan.mp3`
+  for a brevet, `whistle_short.mp3` when out of breath, synth tones for pick-ups,
+  jellyfish and low breath.
+- **Text to translate later:** `Duikbrevet`, `niveau`, `punten`, `Adem`, `Ringen en
+  stenen x/y`, the start explanation, `Niveau n`, the level info line, `Duiken!`,
+  `Brevet behaald!`, `Goed gedoken!`, `Brevet {name}`, `Volgend niveau`, `Kies niveau`,
+  `Adem op!`, `Kom eerst even boven…`, `Opnieuw`, `Naar de spellen`, toasts `Ring!`,
+  `Duiksteen!`, `Alles! Nu naar boven!`, `Au, een kwal!`, the brevet names, and on the
+  opening screen `Duik naar de bodem en haal je brevet`.
 
 ## How index.html is organised
 
@@ -336,7 +369,7 @@ add it to `FILES` in `sw.js`, bump the cache.
 ```bash
 python3 -m http.server 8765        # in the repo root
 pip install playwright && python3 -m playwright install chromium   # once
-python3 tools/smoke_test.py        # opening screen → a short race per stroke, then a few Blokkenbad moves; reports JS errors
+python3 tools/smoke_test.py        # opening screen → a short race per stroke, then a few Blokkenbad moves and a Duikbrevet dive; reports JS errors
 ```
 
 The service worker only registers on `https:` (GitHub Pages), not on `http://localhost`,
