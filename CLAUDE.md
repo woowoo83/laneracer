@@ -1,15 +1,19 @@
-# CLAUDE.md — Baanracer (repo: laneracer)
+# CLAUDE.md — Aqua Games (repo: laneracer)
 
 Guide for Claude (or any developer) working on this repository in a later session.
 Read this fully before changing anything.
 
 ## What this is
 
-**Baanracer** is a phone-first swimming race game, built as an installable web app (PWA)
+**Aqua Games** is the installed app name (manifest `name`/`short_name`, `<title>` and
+`apple-mobile-web-app-title` on every page). It bundles three swimming games:
+**Baanracer** (the original race game, in `index.html`), **Blokkenbad** and **Duikbrevet**.
+Baanracer is a phone-first swimming race game, built as an installable web app (PWA)
 for an 11-year-old swimmer, **Alice**, of the Belgian club **BZK – Brugse Zwemkring**.
 It was first built in English under the name "Lane Racer", then translated fully into
-Dutch (Flemish swimming terms). The repository is named `laneracer`; the app is called
-`Baanracer`.
+Dutch (Flemish swimming terms). The repository is named `laneracer`; the installed app is called
+`Aqua Games` and keeps the cache prefix `baanracer-` (don't rename it: phones would
+re-download everything for no gain).
 
 - Live: GitHub Pages from the `main` branch, repository root →
   `https://woowoo83.github.io/laneracer/`
@@ -26,7 +30,7 @@ The owner's stated plans: **add a language setting** (Dutch/English, maybe more)
 index.html               Opening screen (game choice) + Baanracer: markup, styles, script
 blok.html                Blokkenbad, the second game: block puzzle with a pool theme
 duik.html                Duikbrevet, the third game: diving for rings and bricks
-manifest.webmanifest     PWA manifest (name, icons, fullscreen, portrait, navy theme)
+manifest.webmanifest     PWA manifest (name "Aqua Games", icons, fullscreen, portrait, navy theme)
 sw.js                    Service worker: page network-first (no-cache revalidation),
                          other files cache-first; cache name 'baanracer-vN'
 snd/*.mp3                10 sound clips cut from a real BZK race video (see Sounds)

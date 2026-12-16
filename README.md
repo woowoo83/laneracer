@@ -1,4 +1,4 @@
-# Baanracer
+# Aqua Games
 
 Drie zwemspellen voor de gsm: **Baanracer** (zwemrace), **Blokkenbad** (blokjespuzzel) en **Duikbrevet** (duikspel). Bij het openen kies je het spel.
 
